@@ -10,7 +10,6 @@ import {
   useMotionTemplate,
   AnimatePresence,
 } from 'framer-motion';
-import { QRCodeSVG } from 'qrcode.react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   doc,
@@ -24,6 +23,15 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: (resp: Record<string, unknown>) => void) => void;
+    };
+  }
+}
 
 interface WaterRipple {
   id: number;
@@ -54,16 +62,41 @@ interface OrderRecord {
   id: string;
   productName: string;
   price: number;
-  utrNumber: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
   status: string;
   city: string;
   pincode: string;
   createdAt?: { seconds?: number };
 }
 
-const UPI_ID = 'anantpratap.h7164@ptyes';
 const MERCHANT_NAME = 'ZUVI Jewelry';
 const WISHLIST_STORAGE_KEY = 'zuvi_wishlist_ids_v1';
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export default function ZuviStore() {
   const { scrollYProgress } = useScroll();
@@ -508,7 +541,7 @@ export default function ZuviStore() {
   const [activeVideo, setActiveVideo] = useState('video1.mp4');
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
-  // Checkout + 2-Minute Dynamic QR + UTR State
+  // Checkout + Razorpay State
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState({
     name: activeHeroRing.name,
@@ -516,33 +549,13 @@ export default function ZuviStore() {
     originalPrice: activeHeroRing.originalPrice,
   });
   const [errors, setErrors] = useState<{ phone?: string; pincode?: string }>({});
-  const [step, setStep] = useState<'form' | 'qr' | 'success'>('form');
-  const [secondsLeft, setSecondsLeft] = useState(120);
-  const [utrNumber, setUtrNumber] = useState('');
-  const [utrError, setUtrError] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
-
-  useEffect(() => {
-    if (!isCheckoutOpen || step !== 'qr' || secondsLeft <= 0) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isCheckoutOpen, step, secondsLeft]);
-
-  const formatTimer = (secs: number) => {
-    const m = Math.floor(secs / 60)
-      .toString()
-      .padStart(2, '0');
-    const s = (secs % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
-  };
-
-  const upiPaymentUri = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(
-    MERCHANT_NAME
-  )}&am=${selectedItem.price.toFixed(2)}&cu=INR&tn=${encodeURIComponent(
-    `ZUVI - ${selectedItem.name}`
-  )}`;
+  const [step, setStep] = useState<'form' | 'success'>('form');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const [completedPayment, setCompletedPayment] = useState<{
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+  } | null>(null);
 
   const getImageUrl = (fileName: string) => encodeURI(`/images/${fileName}`);
 
@@ -561,9 +574,9 @@ export default function ZuviStore() {
   ) => {
     setSelectedItem(item);
     setErrors({});
-    setSecondsLeft(120);
-    setUtrNumber('');
-    setUtrError('');
+    setPaymentError('');
+    setCompletedPayment(null);
+    setIsProcessingPayment(false);
     setStep('form');
     setIsCheckoutOpen(true);
   };
@@ -594,7 +607,7 @@ export default function ZuviStore() {
     }
   };
 
-  const validateAndProceed = async (e: React.FormEvent) => {
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: { phone?: string; pincode?: string } = {};
     if (!/^\d{10}$/.test(formData.phone)) {
@@ -607,78 +620,159 @@ export default function ZuviStore() {
       setErrors(newErrors);
       return;
     }
+
     setErrors({});
+    setPaymentError('');
 
-    if (user) {
-      try {
-        await setDoc(
-          doc(db, 'users', user.uid),
-          {
-            name: formData.name,
-            phone: formData.phone,
-            address: formData.address,
-            city: formData.city,
-            pincode: formData.pincode,
-            email: user.email,
-            wishlist: wishlistIds,
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error('Error saving address:', err);
-      }
-    }
-
-    setSecondsLeft(120);
-    setUtrNumber('');
-    setUtrError('');
-    setStep('qr');
-  };
-
-  const handlePaymentConfirmed = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{12}$/.test(utrNumber.trim())) {
-      setUtrError('Enter a valid 12-digit UPI Transaction ID / UTR from your payment app.');
+    const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+    if (!keyId) {
+      setPaymentError('Razorpay key is not configured (NEXT_PUBLIC_RAZORPAY_KEY_ID).');
       return;
     }
-    setUtrError('');
-    setIsVerifying(true);
+
+    setIsProcessingPayment(true);
 
     try {
       if (user) {
-        await addDoc(collection(db, 'orders'), {
-          userId: user.uid,
-          customerEmail: user.email,
-          customerName: formData.name,
-          phone: formData.phone,
-          address: formData.address,
-          city: formData.city,
-          pincode: formData.pincode,
-          productName: selectedItem.name,
-          price: selectedItem.price,
-          utrNumber: utrNumber.trim(),
-          status: 'Payment Verifying',
-          createdAt: serverTimestamp(),
-        });
-        await fetchUserOrders(user.uid);
+        try {
+          await setDoc(
+            doc(db, 'users', user.uid),
+            {
+              name: formData.name,
+              phone: formData.phone,
+              address: formData.address,
+              city: formData.city,
+              pincode: formData.pincode,
+              email: user.email,
+              wishlist: wishlistIds,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          console.error('Error saving address:', err);
+        }
       }
 
-      await fetch('https://api.web3forms.com/submit', {
+      const scriptLoaded = await loadRazorpayCheckoutScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        setPaymentError('Could not load Razorpay Checkout. Check your network and try again.');
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      const orderRes = await fetch('/api/razorpay/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          access_key: 'YOUR_WEB3FORMS_ACCESS_KEY',
-          subject: `New ZUVI Order (UTR: ${utrNumber.trim()}) from ${formData.name}`,
-          from_name: 'ZUVI Store',
-          message: `Product: ${selectedItem.name} | Amount: ₹${selectedItem.price} | UTR: ${utrNumber.trim()} | Customer: ${formData.name} | Phone: ${formData.phone} | Address: ${formData.address}, ${formData.city} - ${formData.pincode}`,
+          amount: selectedItem.price,
+          itemTitle: selectedItem.name,
+          customerName: formData.name.trim(),
+          customerEmail: user?.email || '',
+          customerPhone: formData.phone.trim(),
         }),
       });
+
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.orderId) {
+        setPaymentError(orderData.error || 'Could not create Razorpay order.');
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      const razorpayPopup = new window.Razorpay({
+        key: keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: MERCHANT_NAME,
+        description: selectedItem.name,
+        order_id: orderData.orderId,
+        prefill: {
+          name: formData.name.trim(),
+          email: user?.email || '',
+          contact: formData.phone.trim(),
+        },
+        notes: {
+          address: `${formData.address.trim()}, ${formData.city.trim()} - ${formData.pincode.trim()}`,
+        },
+        theme: {
+          color: '#0e2a1e',
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch('/api/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(response),
+            });
+            const verifyData = await verifyRes.json();
+
+            if (!verifyRes.ok || !verifyData.verified) {
+              setPaymentError(
+                verifyData.error || 'Payment verification failed. Please contact ZUVI support.'
+              );
+              setIsProcessingPayment(false);
+              return;
+            }
+
+            if (user) {
+              await addDoc(collection(db, 'orders'), {
+                userId: user.uid,
+                customerEmail: user.email,
+                customerName: formData.name.trim(),
+                phone: formData.phone.trim(),
+                address: formData.address.trim(),
+                city: formData.city.trim(),
+                pincode: formData.pincode.trim(),
+                productName: selectedItem.name,
+                price: selectedItem.price,
+                paymentMethod: 'razorpay',
+                paymentStatus: 'paid',
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                status: 'Paid & Confirmed',
+                createdAt: serverTimestamp(),
+              });
+              await fetchUserOrders(user.uid);
+            }
+
+            setCompletedPayment({
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+            });
+            setIsProcessingPayment(false);
+            setStep('success');
+          } catch (verifyErr) {
+            console.error('Error verifying or saving Razorpay order:', verifyErr);
+            setPaymentError(
+              'Payment completed, but order recording encountered an error. Keep your Payment ID and contact support.'
+            );
+            setIsProcessingPayment(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setPaymentError('Payment window was closed before completion.');
+            setIsProcessingPayment(false);
+          },
+        },
+      });
+
+      razorpayPopup.on('payment.failed', (failResp: Record<string, unknown>) => {
+        const errObj = (failResp?.error as { description?: string } | undefined) || {};
+        setPaymentError(errObj.description || 'Payment failed. Please try again.');
+        setIsProcessingPayment(false);
+      });
+
+      razorpayPopup.open();
     } catch (err) {
-      console.error(err);
-    } finally {
-      setIsVerifying(false);
-      setStep('success');
+      console.error('Razorpay checkout error:', err);
+      setPaymentError('Unable to start Razorpay Checkout right now.');
+      setIsProcessingPayment(false);
     }
   };
 
@@ -1136,7 +1230,7 @@ export default function ZuviStore() {
           <div className="bg-[#0e2a1e]/70 backdrop-blur-md border border-emerald-700/40 rounded-2xl p-5 sm:p-6 space-y-2">
             <h3 className="text-lg sm:text-xl font-serif text-amber-300">Direct Launch Pricing</h3>
             <p className="text-sm text-emerald-100/80 leading-relaxed">
-              Transparent pricing starting at ₹350 with instant UPI QR checkout and live order tracking under your account.
+              Transparent pricing starting at ₹350 with instant Razorpay checkout and live order tracking under your account.
             </p>
           </div>
         </div>
@@ -1197,7 +1291,7 @@ export default function ZuviStore() {
       <footer className="relative z-10 border-t border-emerald-800/35 bg-[#071811]/85 backdrop-blur-md py-7 mt-4">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-emerald-200/75 text-center sm:text-left">
           <span>ZUVI Jewelry • zuvis.in</span>
-          <span>18K PVD Gold • Anti-Tarnish • UPI Direct</span>
+          <span>18K PVD Gold • Anti-Tarnish • Razorpay Checkout</span>
         </div>
       </footer>
 
@@ -1382,14 +1476,14 @@ export default function ZuviStore() {
         </div>
       )}
 
-      {/* Checkout Modal with 2-Min UPI QR & 12-Digit UTR Verification */}
+      {/* Checkout Modal with Razorpay Payment Gateway */}
       {isCheckoutOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-[#0e2a1e] border border-emerald-700/50 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl my-6">
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-[10px] font-mono uppercase text-amber-300">
-                  ZUVI Express Checkout
+                  ZUVI Express Checkout • Razorpay
                 </span>
                 <h3 className="text-xl sm:text-2xl font-serif text-white">{selectedItem.name}</h3>
                 <p className="text-xs font-mono text-emerald-200/80 mt-0.5">
@@ -1401,6 +1495,7 @@ export default function ZuviStore() {
               </div>
               <button
                 type="button"
+                disabled={isProcessingPayment}
                 onClick={() => setIsCheckoutOpen(false)}
                 className="text-emerald-200 hover:text-white text-sm font-mono px-2.5 py-1 rounded-lg bg-[#071811]"
               >
@@ -1409,7 +1504,7 @@ export default function ZuviStore() {
             </div>
 
             {step === 'form' && (
-              <form onSubmit={validateAndProceed} className="space-y-3.5">
+              <form onSubmit={handleCheckoutSubmit} className="space-y-3.5">
                 {!user && (
                   <div className="bg-[#071811]/90 border border-emerald-800/60 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
                     <span className="text-emerald-200/80">Sign in to save address &amp; track orders</span>
@@ -1504,86 +1599,40 @@ export default function ZuviStore() {
                   </div>
                 </div>
 
+                <div className="bg-[#071811]/85 border border-emerald-800/60 rounded-xl px-3.5 py-2.5 text-[11px] font-mono text-emerald-200/80">
+                  Pay securely via UPI, QR, Cards, or Netbanking through Razorpay. Instant automatic verification—no manual UTR entry needed.
+                </div>
+
+                {paymentError && (
+                  <p className="text-[11px] font-mono text-rose-300 bg-rose-950/50 border border-rose-700/40 rounded-xl px-3 py-2">
+                    {paymentError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full bg-amber-400 hover:bg-amber-300 text-[#081a12] font-bold py-3 rounded-xl text-xs font-mono uppercase tracking-wider transition mt-2"
+                  disabled={isProcessingPayment}
+                  className="w-full bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-[#081a12] font-bold py-3 rounded-xl text-xs font-mono uppercase tracking-wider transition mt-1"
                 >
-                  Proceed to UPI QR (₹{selectedItem.price})
+                  {isProcessingPayment
+                    ? 'Starting Razorpay...'
+                    : `Pay ₹${selectedItem.price} with Razorpay`}
                 </button>
-              </form>
-            )}
-
-            {step === 'qr' && (
-              <form onSubmit={handlePaymentConfirmed} className="space-y-4">
-                <div className="flex items-center justify-between bg-[#071811] border border-emerald-800/60 rounded-xl px-4 py-2.5 text-xs font-mono">
-                  <span className="text-emerald-200/80">QR Session Valid For</span>
-                  <span className={secondsLeft > 0 ? 'text-amber-300 font-bold' : 'text-rose-400 font-bold'}>
-                    {formatTimer(secondsLeft)}
-                  </span>
-                </div>
-
-                <div className="bg-white p-4 rounded-2xl flex flex-col items-center justify-center gap-2">
-                  <QRCodeSVG value={upiPaymentUri} size={172} />
-                  <span className="text-[11px] font-mono text-slate-700 font-semibold">
-                    {UPI_ID} • ₹{selectedItem.price}
-                  </span>
-                </div>
-
-                <a
-                  href={upiPaymentUri}
-                  className="block text-center text-xs font-mono text-amber-300 hover:underline"
-                >
-                  Tap here to open UPI App directly
-                </a>
-
-                <div>
-                  <label className="block text-[11px] font-mono uppercase text-emerald-200/80 mb-1">
-                    12-Digit UPI UTR / Reference Number *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={utrNumber}
-                    onChange={(e) =>
-                      setUtrNumber(e.target.value.replace(/\D/g, '').slice(0, 12))
-                    }
-                    placeholder="Enter 12-digit UTR number"
-                    className="w-full bg-[#071811] border border-emerald-800/60 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest text-white focus:outline-none focus:border-amber-300"
-                  />
-                  {utrError && (
-                    <p className="text-[11px] font-mono text-rose-300 mt-1">{utrError}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setStep('form')}
-                    className="px-4 py-3 rounded-xl text-xs font-mono bg-[#071811] border border-emerald-800/60 text-emerald-200"
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isVerifying}
-                    className="flex-1 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-[#081a12] font-bold py-3 rounded-xl text-xs font-mono uppercase tracking-wider transition"
-                  >
-                    {isVerifying ? 'Saving Order...' : 'Submit UTR & Confirm Order'}
-                  </button>
-                </div>
               </form>
             )}
 
             {step === 'success' && (
               <div className="bg-[#071811] border border-emerald-700/50 rounded-2xl p-6 text-center space-y-3">
-                <span className="text-xs font-mono uppercase text-amber-300">Order Recorded</span>
+                <span className="text-xs font-mono uppercase text-amber-300">Payment Verified</span>
                 <h4 className="text-2xl font-serif text-white">Thank You, {formData.name}!</h4>
-                <p className="text-xs text-emerald-100/80 leading-relaxed font-mono">
+                <p className="text-xs text-emerald-100/80 leading-relaxed font-mono break-all">
                   Item: {selectedItem.name} (₹{selectedItem.price})
                   <br />
-                  UTR: {utrNumber}
+                  Razorpay Order: {completedPayment?.razorpayOrderId}
                   <br />
-                  Status: Payment Verifying
+                  Razorpay Payment: {completedPayment?.razorpayPaymentId}
+                  <br />
+                  Status: Paid &amp; Confirmed
                 </p>
                 <div className="flex items-center justify-center gap-3 pt-2">
                   {user && (
@@ -1636,25 +1685,30 @@ export default function ZuviStore() {
               <p className="text-xs font-mono text-emerald-200/75">Loading your orders...</p>
             ) : userOrders.length === 0 ? (
               <p className="text-sm text-emerald-100/75">
-                No orders placed yet. Click Buy Now on any piece to start UPI checkout.
+                No orders placed yet. Click Buy Now on any piece to start Razorpay checkout.
               </p>
             ) : (
               <div className="space-y-3">
                 {userOrders.map((ord) => (
                   <div
                     key={ord.id}
-                    className="bg-[#071811] border border-emerald-800/60 rounded-xl p-4 space-y-1.5 text-xs font-mono"
+                    className="bg-[#071811] border border-emerald-800/60 rounded-xl p-4 space-y-1.5 text-xs font-mono break-all"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-serif text-base text-white font-bold">
                         {ord.productName}
                       </span>
-                      <span className="text-amber-300 font-bold">₹{ord.price}</span>
+                      <span className="text-amber-300 font-bold shrink-0">₹{ord.price}</span>
                     </div>
                     <p className="text-emerald-200/80">
                       Status: <strong className="text-amber-300">{ord.status}</strong>
                     </p>
-                    <p className="text-emerald-300/75">UTR: {ord.utrNumber}</p>
+                    {ord.razorpayOrderId && (
+                      <p className="text-emerald-300/75">Order ID: {ord.razorpayOrderId}</p>
+                    )}
+                    {ord.razorpayPaymentId && (
+                      <p className="text-emerald-300/75">Payment ID: {ord.razorpayPaymentId}</p>
+                    )}
                     <p className="text-emerald-200/60">
                       {ord.city} — {ord.pincode}
                     </p>
