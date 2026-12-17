@@ -1,44 +1,38 @@
 # ZUVI — Anti-Tarnish Jewelry Storefront
 
-Live at **[zuvis.in](https://zuvis.in)**
+Live at [zuvis.in](https://www.zuvis.in)
 
-Built and maintained by **[Chitranjan Vikram Singh](https://github.com/chitranjanvrd-win)** for **ZUVI** (founded by **Anant Pratap Singh**).
+Built and maintained by **Chitranjan Vikram Singh** (`chitranjanvrd-win`) for **ZUVI** (founded by **Anant Pratap Singh**).
 
-A fast, single-product e-commerce storefront featuring the flagship **Imperial Emerald Ring** (18k vacuum-plated gold with dual emerald stones). Designed for mobile-first speed, real-world social proof, and frictionless UPI checkout.
+A fast, mobile-first Next.js e-commerce storefront for durable, anti-tarnish jewelry whose finish does not fade over time. Designed for smooth multi-angle inspection, campus social proof, and automated Razorpay checkout.
 
 ---
 
 ## Features
 
-- **Multi-Angle Product Inspector:** Interactive view switcher showcasing high-resolution studio angles (`Top View`, `Front Angle`, `Side Profile`, `Stone Detail`).
-- **IMS Ghaziabad Event Proof:** Embedded HTML5 video player and fullscreen reel modal highlighting live student try-ons and 80+ units sold in 2 hours.
-- **Direct UPI Checkout Flow:** Validated shipping form (10-digit mobile & 6-digit pincode checks), QR code payment screen, and automated order capture via Web3Forms.
-- **Responsive Dark Aesthetic:** Built with deep emerald, slate, and gold accents optimized for campus and mobile traffic.
+- **Multi-Category Catalog:** Browse **Rings**, **Earrings**, **Jhumkas**, **Bracelets** (including the Gold Vine Hand Bracelet, Emerald Heart Hand Chain, and Emerald Velvet Hand Harness), and **Pendants**.
+- **Interactive Product Stage & Multi-Angle Gallery:** Drag-to-tilt hero preview, 360° rotating GIFs, and a full-screen multi-angle inspector modal.
+- **Automated Razorpay Checkout:** Server-side order creation (`/api/razorpay/order`) and cryptographic signature verification (`/api/razorpay/verify`) supporting UPI, QR, cards, and netbanking—replacing the legacy manual UTR flow.
+- **Firebase Auth & Cloud Firestore:** Google Sign-In, saved delivery addresses, synced wishlists (`localStorage` + Firestore), and live order history (`/orders`) protected by strict Firestore security rules.
+- **IMS Ghaziabad Offline Event Showcase:** Embedded campus event reels with a full-screen video lightbox.
+- **Responsive Aesthetic:** Deep emerald and metallic gold palette powered by Tailwind CSS and smooth Framer Motion scroll choreography.
 
 ---
 
 ## Tech Stack
 
-- **Framework:** Next.js (App Router)
-- **Styling:** Tailwind CSS
-- **Animations:** Framer Motion
-- **Form & Order Capture:** Web3Forms API
-- **Deployment:** Vercel (`zuvis.in`)
+- **Framework:** Next.js (App Router), React, TypeScript
+- **Styling & Motion:** Tailwind CSS, Framer Motion
+- **Payments:** Razorpay Checkout + Node.js crypto signature verification
+- **Backend & Auth:** Firebase Authentication (Google Sign-In), Cloud Firestore
+- **Hosting & CI/CD:** Vercel (`zuvi-store-2qh6`), GitHub (`Anant-vrd/zuvi-store`)
 
 ---
 
-## Project Structure
+## Environment Variables
 
-```text
-zuvi-store/
-├── public/
-│   ├── images/          # Product photos (ring1.jpeg - ring4.jpeg) & UPI QR (qr.png)
-│   └── videos/          # IMS Ghaziabad event reels (video1.mp4 - video3.mp4)
-├── src/
-│   ├── app/
-│   │   ├── globals.css
-│   │   ├── layout.tsx
-│   │   └── page.tsx     # Main storefront, inspector, reels & UPI checkout modal
-│   └── components/
-│       └── SmoothScroll.tsx
-└── package.json
+Create a `.env.local` file in the root directory (and mirror these in Vercel Project Settings → Environment Variables):
+
+```env
+NEXT_PUBLIC_RAZORPAY_KEY_ID=your_razorpay_key_id
+RAZORPAY_KEY_SECRET=your_razorpay_key_secret
