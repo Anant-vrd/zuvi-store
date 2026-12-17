@@ -495,6 +495,51 @@ export default function ZuviStore() {
       angles: [{ file: 'bracelet-woven-gold.png', label: 'Chain View' }],
     },
     {
+      id: 'gold-vine-hand-bracelet',
+      category: 'BRACELTS',
+      name: 'Gold Vine Hand Bracelet',
+      price: 449,
+      originalPrice: 1299,
+      badge: 'MULTI-ANGLE',
+      tagline:
+        'Botanical vine hand bracelet and floral hathphool styling in anti-tarnish 18k PVD gold finish.',
+      cardImage: 'Gold Vine Hand Bracelet on Emerald Velvet.png',
+      angles: [
+        { file: 'Gold Vine Hand Bracelet on Emerald Velvet.png', label: 'Velvet View' },
+        { file: 'Gold Floral Hathphool on Green Velvet.png', label: 'Floral Hathphool' },
+      ],
+    },
+    {
+      id: 'emerald-heart-hand-chain',
+      category: 'BRACELTS',
+      name: 'Emerald Heart Hand Chain',
+      price: 449,
+      originalPrice: 1299,
+      badge: 'MULTI-ANGLE',
+      tagline:
+        'Delicate gold hand chain accented with emerald heart motifs for everyday fade-resistant wear.',
+      cardImage: 'Elegant Emerald Heart Hand Chain Jewelry-2.png',
+      angles: [
+        { file: 'Elegant Emerald Heart Hand Chain Jewelry-2.png', label: 'Portrait View' },
+        { file: 'Emerald Heart Gold Hand Chain-1.png', label: 'Chain Angle' },
+      ],
+    },
+    {
+      id: 'emerald-velvet-hand-harness',
+      category: 'BRACELTS',
+      name: 'Emerald Velvet Hand Harness',
+      price: 449,
+      originalPrice: 1299,
+      badge: 'MULTI-ANGLE',
+      tagline:
+        'Structured gold hand harness and chain design crafted for durable daily shine without tarnishing.',
+      cardImage: 'Emerald Velvet Gold Hand Harness-1.png',
+      angles: [
+        { file: 'Emerald Velvet Gold Hand Harness-1.png', label: 'Harness View' },
+        { file: 'Elegant Gold Hand Chain Portrait-2.png', label: 'Portrait Angle' },
+      ],
+    },
+    {
       id: 'teardrop-pave-pendant',
       category: 'PENDANTS',
       name: 'Teardrop Pavé Gold Pendant',
