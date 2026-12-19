@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   motion,
   useScroll,
@@ -24,6 +24,14 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  catalogItems,
+  imageUrl,
+  type CategoryName,
+  type StoreProduct,
+} from '@/features/products';
 
 declare global {
   interface Window {
@@ -32,25 +40,6 @@ declare global {
       on: (event: string, cb: (resp: Record<string, unknown>) => void) => void;
     };
   }
-}
-
-interface ProductAngle {
-  file: string;
-  label: string;
-}
-
-type CategoryName = 'RINGS' | 'EARINGS' | 'JUMKA' | 'BRACELTS' | 'PENDANTS';
-
-interface StoreProduct {
-  id: string;
-  category: CategoryName;
-  name: string;
-  price: number;
-  originalPrice: number;
-  badge: string;
-  tagline: string;
-  cardImage: string;
-  angles: ProductAngle[];
 }
 
 interface OrderRecord {
@@ -309,287 +298,25 @@ export default function ZuviStore() {
     }
   };
 
-  const categories: CategoryName[] = ['RINGS', 'EARINGS', 'JUMKA', 'BRACELTS', 'PENDANTS'];
   const [selectedCategory, setSelectedCategory] = useState<CategoryName>('RINGS');
 
-  const catalogItems: StoreProduct[] = [
-    {
-      id: 'imperial-emerald',
-      category: 'RINGS',
-      name: 'Imperial Emerald Ring',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Pear & baguette emeralds in 18k PVD gold over steel. Built for daily wear.',
-      cardImage: '360 Gold Emerald Ring Rotation.gif',
-      angles: [
-        { file: '360 Gold Emerald Ring Rotation.gif', label: '360°' },
-        { file: 'Emerald-Set Gold Ring on Velvet.png', label: 'Front' },
-        { file: 'Emerald and Gold Ring on Velvet.png', label: 'Side' },
-        { file: 'Emerald Gold Ring on Velvet.png', label: 'Band' },
-      ],
-    },
-    {
-      id: 'baguette-cluster',
-      category: 'RINGS',
-      name: 'Baguette Cluster Ring',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Stepped baguette clusters with pavé accents in durable 18k PVD gold.',
-      cardImage: 'Rotating Gold Diamond Ring Grid.gif',
-      angles: [
-        { file: 'Rotating Gold Diamond Ring Grid.gif', label: '360°' },
-        { file: 'Stepped Gold Baguette Ring on Green Velvet.png', label: 'Velvet' },
-        { file: 'Baguette Cluster Gold Ring.png', label: 'Studio' },
-        { file: 'Gold Ring on Emerald Velvet.png', label: 'Profile' },
-      ],
-    },
-    {
-      id: 'golden-double-wrap',
-      category: 'RINGS',
-      name: 'Golden Double-Wrap',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Multi-row pavé spiral with marquise and baguette stones.',
-      cardImage: 'Golden Double-Wrap Ring on Green Velvet-1.png',
-      angles: [
-        { file: 'Golden Double-Wrap Ring on Green Velvet-1.png', label: 'Studio' },
-        { file: 'Rotating Diamond Ring on Velvet.gif', label: '360°' },
-      ],
-    },
-    {
-      id: 'pave-crossover-cuff',
-      category: 'RINGS',
-      name: 'Pavé Crossover Cuff',
-      price: 350,
-      originalPrice: 999,
-      badge: 'Multi-angle',
-      tagline: 'Intertwined open cuff lined with pavé stones over stainless steel.',
-      cardImage: 'Gold Pav Crossover Ring on Green Velvet.png',
-      angles: [
-        { file: 'Gold Pav Crossover Ring on Green Velvet.png', label: 'Velvet' },
-        { file: 'Golden Diamond Cuff on Emerald Velvet.png', label: 'Cuff' },
-        { file: 'Intertwined Gold Diamond Ring on Emerald Velvet.png', label: 'Weave' },
-      ],
-    },
-    {
-      id: 'woven-gold-open',
-      category: 'RINGS',
-      name: 'Woven Gold Open Ring',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Multi-band crossover with open adjustable fit and 18k PVD shine.',
-      cardImage: 'Animated Gold Open Ring Rotation Grid.gif',
-      angles: [
-        { file: 'Animated Gold Open Ring Rotation Grid.gif', label: '360°' },
-        { file: 'Gold Multi-Band Ring on Emerald Velvet.png', label: 'Sheet' },
-        { file: 'Gold Crossover Ring on Green Satin.png', label: 'Worn' },
-      ],
-    },
-    {
-      id: 'butterfly-solitaire',
-      category: 'RINGS',
-      name: 'Butterfly Pavé Ring',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Pavé butterfly motif with teardrop stone in warm 18k PVD gold.',
-      cardImage: 'Rotating Gold Butterfly Ring on Velvet.gif',
-      angles: [
-        { file: 'Rotating Gold Butterfly Ring on Velvet.gif', label: '360°' },
-        { file: 'Butterfly Gold Ring on Emerald Velvet.png', label: 'Front' },
-        { file: 'Pear Gemstone Butterfly Ring on Velvet.png', label: 'Pear' },
-        { file: 'Golden Butterfly Teardrop Ring on Velvet.png', label: 'Side' },
-      ],
-    },
-    {
-      id: 'crown-leaf-solitaire',
-      category: 'RINGS',
-      name: 'Crown Leaf Solitaire',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Raised center stone above sculpted leaf and pavé gallery work.',
-      cardImage: 'Rotating Gold Ring on Emerald Velvet (2).gif',
-      angles: [
-        { file: 'Rotating Gold Ring on Emerald Velvet (2).gif', label: '360°' },
-        { file: 'Four-View Gold Leaf Ring on Velvet.png', label: '4-View' },
-      ],
-    },
-    {
-      id: 'fan-cluster',
-      category: 'RINGS',
-      name: 'Fan Cluster Ring',
-      price: 350,
-      originalPrice: 999,
-      badge: '360°',
-      tagline: 'Dual fan-cut clusters along a pavé-lined 18k PVD gold band.',
-      cardImage: 'Gold Fan-Cluster Ring Rotation (1).gif',
-      angles: [
-        { file: 'Gold Fan-Cluster Ring Rotation (1).gif', label: '360°' },
-        { file: 'Golden Sunburst Ring on Forest Velvet.png', label: 'Forest' },
-        { file: 'Ornate Gold Ring on Emerald Velvet.png', label: 'Side' },
-      ],
-    },
-    {
-      id: 'emerald-twin-band',
-      category: 'RINGS',
-      name: 'Emerald Twin-Stone Band',
-      price: 350,
-      originalPrice: 999,
-      badge: 'Multi-angle',
-      tagline: 'Clean gold band with emerald-toned stones for everyday styling.',
-      cardImage: 'Gold Ring on Forest Green Velvet-3.png',
-      angles: [
-        { file: 'Gold Ring on Forest Green Velvet-3.png', label: 'Velvet' },
-        { file: 'ring1.jpeg', label: 'Angle 1' },
-        { file: 'ring2.jpeg', label: 'Angle 2' },
-        { file: 'ring3.jpeg', label: 'Angle 3' },
-        { file: 'ring4.jpeg', label: 'Angle 4' },
-      ],
-    },
-    {
-      id: 'emerald-drop-earrings',
-      category: 'EARINGS',
-      name: 'Emerald Drop Earrings',
-      price: 350,
-      originalPrice: 999,
-      badge: '18K PVD',
-      tagline: 'Lightweight anti-tarnish drops in 18k PVD gold over stainless steel.',
-      cardImage: 'earring-emerald-drop.png',
-      angles: [{ file: 'earring-emerald-drop.png', label: 'Drop' }],
-    },
-    {
-      id: 'baguette-stud-earrings',
-      category: 'EARINGS',
-      name: 'Baguette Cluster Studs',
-      price: 350,
-      originalPrice: 999,
-      badge: 'Anti-tarnish',
-      tagline: 'Crisp baguette-cut studs finished in vacuum-plated 18k gold.',
-      cardImage: 'earring-baguette-studs.png',
-      angles: [{ file: 'earring-baguette-studs.png', label: 'Stud' }],
-    },
-    {
-      id: 'imperial-emerald-jumka',
-      category: 'JUMKA',
-      name: 'Imperial Emerald Jumka',
-      price: 399,
-      originalPrice: 1199,
-      badge: 'Campus',
-      tagline: 'Modern anti-tarnish dome jumka in 18k PVD gold over steel.',
-      cardImage: 'jumka-imperial-emerald.png',
-      angles: [{ file: 'jumka-imperial-emerald.png', label: 'Front' }],
-    },
-    {
-      id: 'sunburst-gold-jumka',
-      category: 'JUMKA',
-      name: 'Sunburst Gold Jumka',
-      price: 399,
-      originalPrice: 1199,
-      badge: '18K PVD',
-      tagline: 'Detailed gold-tone jumka that keeps its shine without tarnishing.',
-      cardImage: 'jumka-sunburst-gold.png',
-      angles: [{ file: 'jumka-sunburst-gold.png', label: 'Front' }],
-    },
-    {
-      id: 'crossover-pave-bracelet',
-      category: 'BRACELTS',
-      name: 'Crossover Pavé Bracelet',
-      price: 449,
-      originalPrice: 1299,
-      badge: '18K PVD',
-      tagline: 'Sleek anti-tarnish wrist piece with pavé shimmer over steel core.',
-      cardImage: 'bracelet-crossover-pave.png',
-      angles: [{ file: 'bracelet-crossover-pave.png', label: 'Wrist' }],
-    },
-    {
-      id: 'woven-gold-bracelet',
-      category: 'BRACELTS',
-      name: 'Woven Multi-Band Bracelet',
-      price: 449,
-      originalPrice: 1299,
-      badge: 'Anti-tarnish',
-      tagline: 'Layered gold-tone chain for everyday stack or solo wear.',
-      cardImage: 'bracelet-woven-gold.png',
-      angles: [{ file: 'bracelet-woven-gold.png', label: 'Chain' }],
-    },
-    {
-      id: 'gold-vine-hand-bracelet',
-      category: 'BRACELTS',
-      name: 'Gold Vine Hand Bracelet',
-      price: 449,
-      originalPrice: 1299,
-      badge: 'Multi-angle',
-      tagline: 'Botanical vine hand bracelet and floral hathphool styling.',
-      cardImage: 'Gold Vine Hand Bracelet on Emerald Velvet.png',
-      angles: [
-        { file: 'Gold Vine Hand Bracelet on Emerald Velvet.png', label: 'Velvet' },
-        { file: 'Gold Floral Hathphool on Green Velvet.png', label: 'Floral' },
-      ],
-    },
-    {
-      id: 'emerald-heart-hand-chain',
-      category: 'BRACELTS',
-      name: 'Emerald Heart Hand Chain',
-      price: 449,
-      originalPrice: 1299,
-      badge: 'Multi-angle',
-      tagline: 'Delicate hand chain with emerald heart motifs for daily wear.',
-      cardImage: 'Elegant Emerald Heart Hand Chain Jewelry-2.png',
-      angles: [
-        { file: 'Elegant Emerald Heart Hand Chain Jewelry-2.png', label: 'Portrait' },
-        { file: 'Emerald Heart Gold Hand Chain-1.png', label: 'Chain' },
-      ],
-    },
-    {
-      id: 'emerald-velvet-hand-harness',
-      category: 'BRACELTS',
-      name: 'Emerald Velvet Hand Harness',
-      price: 449,
-      originalPrice: 1299,
-      badge: 'Multi-angle',
-      tagline: 'Structured gold hand harness crafted for durable daily shine.',
-      cardImage: 'Emerald Velvet Gold Hand Harness-1.png',
-      angles: [
-        { file: 'Emerald Velvet Gold Hand Harness-1.png', label: 'Harness' },
-        { file: 'Elegant Gold Hand Chain Portrait-2.png', label: 'Portrait' },
-      ],
-    },
-    {
-      id: 'teardrop-pave-pendant',
-      category: 'PENDANTS',
-      name: 'Teardrop Pavé Pendant',
-      price: 350,
-      originalPrice: 999,
-      badge: '18K PVD',
-      tagline: 'Everyday anti-tarnish neck pendant in rich 18k PVD gold.',
-      cardImage: 'pendant-teardrop-pave.png',
-      angles: [{ file: 'pendant-teardrop-pave.png', label: 'Necklace' }],
-    },
-    {
-      id: 'crown-leaf-pendant',
-      category: 'PENDANTS',
-      name: 'Crown Leaf Pendant',
-      price: 350,
-      originalPrice: 999,
-      badge: 'Anti-tarnish',
-      tagline: 'Sculpted leaf and crystal pendant built for campus wear.',
-      cardImage: 'pendant-crown-leaf.png',
-      angles: [{ file: 'pendant-crown-leaf.png', label: 'Pendant' }],
-    },
-  ];
+  const ringCatalog = useMemo(
+    () => catalogItems.filter((item) => item.category === 'RINGS'),
+    []
+  );
+  const visibleCategoryItems = useMemo(
+    () => catalogItems.filter((item) => item.category === selectedCategory),
+    [selectedCategory]
+  );
+  const wishlistedItems = useMemo(
+    () => catalogItems.filter((item) => wishlistIds.includes(item.id)),
+    [wishlistIds]
+  );
 
-  const ringCatalog = catalogItems.filter((item) => item.category === 'RINGS');
-  const visibleCategoryItems = catalogItems.filter((item) => item.category === selectedCategory);
-  const wishlistedItems = catalogItems.filter((item) => wishlistIds.includes(item.id));
-
-  const featuredRing = ringCatalog[0];
-  const [heroRingId, setHeroRingId] = useState<string>(featuredRing.id);
-  const activeHeroRing = ringCatalog.find((r) => r.id === heroRingId) ?? featuredRing;
+  const featuredRing = ringCatalog[0] ?? catalogItems[0];
+  const [heroRingId, setHeroRingId] = useState<string>(featuredRing?.id ?? '');
+  const activeHeroRing =
+    ringCatalog.find((r) => r.id === heroRingId) ?? featuredRing;
 
   const [tiltDeg, setTiltDeg] = useState(0);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -603,9 +330,9 @@ export default function ZuviStore() {
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState({
-    name: activeHeroRing.name,
-    price: activeHeroRing.price,
-    originalPrice: activeHeroRing.originalPrice,
+    name: activeHeroRing?.name ?? 'Imperial Emerald Ring',
+    price: activeHeroRing?.price ?? 350,
+    originalPrice: activeHeroRing?.originalPrice ?? 999,
   });
   const [errors, setErrors] = useState<{ phone?: string; pincode?: string }>({});
   const [step, setStep] = useState<'form' | 'success'>('form');
@@ -616,8 +343,6 @@ export default function ZuviStore() {
     razorpayPaymentId: string;
   } | null>(null);
 
-  const getImageUrl = (fileName: string) => encodeURI(`/images/${fileName}`);
-
   const openItemGallery = (item: StoreProduct, index = 0) => {
     setActiveGalleryItem(item);
     setGalleryIndex(index);
@@ -626,9 +351,9 @@ export default function ZuviStore() {
 
   const handleBuyNow = (
     item = {
-      name: activeHeroRing.name,
-      price: activeHeroRing.price,
-      originalPrice: activeHeroRing.originalPrice,
+      name: activeHeroRing?.name ?? 'Imperial Emerald Ring',
+      price: activeHeroRing?.price ?? 350,
+      originalPrice: activeHeroRing?.originalPrice ?? 999,
     }
   ) => {
     setSelectedItem(item);
@@ -660,7 +385,7 @@ export default function ZuviStore() {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    if (movedDistance < 6) {
+    if (movedDistance < 6 && activeHeroRing) {
       openItemGallery(activeHeroRing, 0);
     }
   };
@@ -834,26 +559,14 @@ export default function ZuviStore() {
     }
   };
 
-  const categoryLabel = (c: CategoryName) => {
-    const map: Record<CategoryName, string> = {
-      RINGS: 'Rings',
-      EARINGS: 'Earrings',
-      JUMKA: 'Jhumkas',
-      BRACELTS: 'Bracelets',
-      PENDANTS: 'Pendants',
-    };
-    return map[c];
-  };
-
   return (
     <div className="min-h-screen bg-[#0a1511] text-[#f0f7f3] font-sans selection:bg-amber-300/80 selection:text-[#0c1612] overflow-x-hidden relative">
-      {/* Atmospheric depth field — layered light, no ripples */}
+      {/* Atmospheric depth field */}
       <motion.div
         style={{ y: bgY }}
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
       >
-        {/* Base gradient */}
         <div
           className="absolute inset-0 h-[130%]"
           style={{
@@ -865,40 +578,21 @@ export default function ZuviStore() {
             `,
           }}
         />
-
-        {/* Slow drifting emerald bloom — top left */}
         <motion.div
-          animate={{
-            x: ['-6%', '8%', '-6%'],
-            y: ['0%', '12%', '0%'],
-            scale: [1, 1.08, 1],
-          }}
+          animate={{ x: ['-6%', '8%', '-6%'], y: ['0%', '12%', '0%'], scale: [1, 1.08, 1] }}
           transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute -left-[10%] top-[8%] w-[55vw] max-w-[640px] h-[45vh] rounded-full bg-emerald-500/[0.07] blur-[100px]"
         />
-
-        {/* Slow drifting teal bloom — mid right */}
         <motion.div
-          animate={{
-            x: ['5%', '-8%', '5%'],
-            y: ['0%', '-10%', '0%'],
-            scale: [1, 1.06, 1],
-          }}
+          animate={{ x: ['5%', '-8%', '5%'], y: ['0%', '-10%', '0%'], scale: [1, 1.06, 1] }}
           transition={{ duration: 28, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute -right-[8%] top-[38%] w-[50vw] max-w-[560px] h-[40vh] rounded-full bg-teal-400/[0.06] blur-[110px]"
         />
-
-        {/* Soft gold accent — lower center */}
         <motion.div
-          animate={{
-            opacity: [0.35, 0.55, 0.35],
-            scale: [1, 1.12, 1],
-          }}
+          animate={{ opacity: [0.35, 0.55, 0.35], scale: [1, 1.12, 1] }}
           transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute left-1/2 -translate-x-1/2 bottom-[5%] w-[40vw] max-w-[480px] h-[30vh] rounded-full bg-amber-300/[0.04] blur-[90px]"
         />
-
-        {/* Fine grain overlay for depth */}
         <div
           className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
           style={{
@@ -941,7 +635,7 @@ export default function ZuviStore() {
               onClick={() => setIsWishlistOpen(true)}
               className="text-[11px] tracking-wide text-emerald-100/70 hover:text-amber-200 transition-colors px-2 py-1.5"
             >
-              ♡ {wishlistIds.length > 0 && <span className="text-amber-200">{wishlistIds.length}</span>}
+              ♥ {wishlistIds.length > 0 && <span className="text-amber-200">{wishlistIds.length}</span>}
             </button>
 
             {!authLoading && user ? (
@@ -1030,8 +724,8 @@ export default function ZuviStore() {
               animate="visible"
               className="text-sm sm:text-base text-emerald-100/65 leading-relaxed max-w-md"
             >
-              18k PVD gold over stainless steel. Water-resistant, skin-safe, and made for
-              everyday campus and work wear — without the tarnish.
+              18k PVD gold over stainless steel. Water-resistant, skin-safe, and made for everyday
+              campus and work wear — without the tarnish.
             </motion.p>
 
             <motion.div
@@ -1052,8 +746,7 @@ export default function ZuviStore() {
                 }
                 className="bg-amber-200 hover:bg-amber-100 text-[#0c1612] text-sm font-medium px-6 py-3 rounded-full transition-colors"
               >
-                Order {activeHeroRing.name.split(' ').slice(0, 2).join(' ')} · ₹
-                {activeHeroRing.price}
+                Order {activeHeroRing.name.split(' ').slice(0, 2).join(' ')} · ₹{activeHeroRing.price}
               </button>
               <button
                 type="button"
@@ -1098,7 +791,7 @@ export default function ZuviStore() {
                   className="relative z-10 flex flex-col items-center"
                 >
                   <img
-                    src={getImageUrl(activeHeroRing.cardImage)}
+                    src={imageUrl(activeHeroRing.cardImage)}
                     alt={activeHeroRing.name}
                     className="max-h-48 sm:max-h-56 md:max-h-64 w-auto object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.5)] pointer-events-none"
                   />
@@ -1127,7 +820,7 @@ export default function ZuviStore() {
                       }`}
                     >
                       <img
-                        src={getImageUrl(ring.cardImage)}
+                        src={imageUrl(ring.cardImage)}
                         alt={ring.name}
                         className="w-full h-full object-cover"
                       />
@@ -1159,16 +852,14 @@ export default function ZuviStore() {
           className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8"
         >
           <div>
-            <p className="text-[11px] tracking-[0.2em] uppercase text-amber-200/70 mb-1">
-              Shop
-            </p>
+            <p className="text-[11px] tracking-[0.2em] uppercase text-amber-200/70 mb-1">Shop</p>
             <h2 className="text-2xl sm:text-3xl font-light text-white tracking-tight">
               Collections
             </h2>
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0">
-            {categories.map((category) => {
+            {CATEGORIES.map((category) => {
               const active = selectedCategory === category;
               return (
                 <button
@@ -1181,110 +872,121 @@ export default function ZuviStore() {
                       : 'text-emerald-100/55 hover:text-white border border-transparent hover:border-white/10'
                   }`}
                 >
-                  {categoryLabel(category)}
+                  {CATEGORY_LABELS[category]}
                 </button>
               );
             })}
           </div>
         </motion.div>
 
-        <motion.div
-          style={{ skewY: skewFromVelocity }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 origin-center"
-        >
-          <AnimatePresence mode="popLayout">
-            {visibleCategoryItems.map((item, i) => {
-              const isWishlisted = wishlistIds.includes(item.id);
-              return (
-                <motion.article
-                  key={item.id}
-                  layout
-                  variants={cardReveal}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.25, margin: '0px 0px -5% 0px' }}
-                  transition={{ delay: Math.min(i * 0.05, 0.3) }}
-                  className="group border border-white/[0.06] rounded-xl bg-[#0f1c17]/50 hover:border-white/12 transition-colors overflow-hidden flex flex-col"
-                >
-                  <div
-                    onClick={() => openItemGallery(item, 0)}
-                    className="relative h-52 sm:h-56 bg-[#0a1410]/80 flex items-center justify-center cursor-pointer"
+        {visibleCategoryItems.length === 0 ? (
+          <div className="rounded-xl border border-white/[0.06] bg-[#0f1c17]/50 p-10 text-center">
+            <p className="text-base text-amber-200/90">
+              {CATEGORY_LABELS[selectedCategory]} — Coming Soon
+            </p>
+            <p className="text-xs text-emerald-100/50 mt-1.5">
+              New anti-tarnish pieces are being staged for this collection.
+            </p>
+          </div>
+        ) : (
+          <motion.div
+            style={{ skewY: skewFromVelocity }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 origin-center"
+          >
+            <AnimatePresence mode="popLayout">
+              {visibleCategoryItems.map((item, i) => {
+                const isWishlisted = wishlistIds.includes(item.id);
+                return (
+                  <motion.article
+                    key={item.id}
+                    layout
+                    variants={cardReveal}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true, amount: 0.25, margin: '0px 0px -5% 0px' }}
+                    transition={{ delay: Math.min(i * 0.05, 0.3) }}
+                    className="group border border-white/[0.06] rounded-xl bg-[#0f1c17]/50 hover:border-white/12 transition-colors overflow-hidden flex flex-col"
                   >
-                    <img
-                      src={getImageUrl(item.cardImage)}
-                      alt={item.name}
-                      className="max-h-[85%] max-w-[85%] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                    {item.badge && (
-                      <span className="absolute top-3 left-3 text-[9px] tracking-[0.12em] uppercase text-amber-200/80 bg-[#0c1612]/80 px-2 py-0.5 rounded">
-                        {item.badge}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleWishlist(item.id);
-                      }}
-                      aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                      className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${
-                        isWishlisted
-                          ? 'bg-amber-200/20 text-amber-200'
-                          : 'bg-[#0c1612]/60 text-emerald-100/50 hover:text-amber-200'
-                      }`}
+                    <div
+                      onClick={() => openItemGallery(item, 0)}
+                      className="relative h-52 sm:h-56 bg-[#0a1410]/80 flex items-center justify-center cursor-pointer"
                     >
-                      {isWishlisted ? '♥' : '♡'}
-                    </button>
-                  </div>
-
-                  <div className="p-4 sm:p-5 flex flex-col flex-1 gap-3">
-                    <div>
-                      <h3 className="text-base sm:text-lg text-white font-medium leading-snug">
-                        {item.name}
-                      </h3>
-                      <p className="text-xs text-emerald-100/50 mt-1.5 leading-relaxed line-clamp-2">
-                        {item.tagline}
-                      </p>
+                      <img
+                        src={imageUrl(item.cardImage)}
+                        alt={item.name}
+                        className="max-h-[85%] max-w-[85%] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                      {item.badge && (
+                        <span className="absolute top-3 left-3 text-[9px] tracking-[0.12em] uppercase text-amber-200/80 bg-[#0c1612]/80 px-2 py-0.5 rounded">
+                          {item.badge}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlist(item.id);
+                        }}
+                        aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                        className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${
+                          isWishlisted
+                            ? 'bg-amber-200/20 text-amber-200'
+                            : 'bg-[#0c1612]/60 text-emerald-100/50 hover:text-amber-200'
+                        }`}
+                      >
+                        {isWishlisted ? '♥' : '♡'}
+                      </button>
                     </div>
 
-                    <div className="mt-auto pt-3 border-t border-white/[0.05] flex items-center justify-between gap-2">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-base text-amber-200 font-medium">₹{item.price}</span>
-                        <span className="text-[11px] line-through text-emerald-100/25">
-                          ₹{item.originalPrice}
-                        </span>
+                    <div className="p-4 sm:p-5 flex flex-col flex-1 gap-3">
+                      <div>
+                        <h3 className="text-base sm:text-lg text-white font-medium leading-snug">
+                          {item.name}
+                        </h3>
+                        <p className="text-xs text-emerald-100/50 mt-1.5 leading-relaxed line-clamp-2">
+                          {item.tagline}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        {item.angles.length > 1 && (
+
+                      <div className="mt-auto pt-3 border-t border-white/[0.05] flex items-center justify-between gap-2">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-base text-amber-200 font-medium">₹{item.price}</span>
+                          <span className="text-[11px] line-through text-emerald-100/25">
+                            ₹{item.originalPrice}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {item.angles.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => openItemGallery(item, 0)}
+                              className="text-[11px] text-emerald-100/45 hover:text-amber-200 transition-colors px-2 py-1.5"
+                            >
+                              Angles
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => openItemGallery(item, 0)}
-                            className="text-[11px] text-emerald-100/45 hover:text-amber-200 transition-colors px-2 py-1.5"
+                            onClick={() =>
+                              handleBuyNow({
+                                name: item.name,
+                                price: item.price,
+                                originalPrice: item.originalPrice,
+                              })
+                            }
+                            className="text-[11px] font-medium bg-amber-200/90 hover:bg-amber-100 text-[#0c1612] px-3.5 py-1.5 rounded-full transition-colors"
                           >
-                            Angles
+                            Buy
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleBuyNow({
-                              name: item.name,
-                              price: item.price,
-                              originalPrice: item.originalPrice,
-                            })
-                          }
-                          className="text-[11px] font-medium bg-amber-200/90 hover:bg-amber-100 text-[#0c1612] px-3.5 py-1.5 rounded-full transition-colors"
-                        >
-                          Buy
-                        </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </motion.article>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
+        )}
       </section>
 
       <section
@@ -1306,7 +1008,7 @@ export default function ZuviStore() {
               },
               {
                 title: 'Built for real days',
-                body: 'Proportioned for lectures, work, and evenings out. Comfortable bands that don’t snag or dig in.',
+                body: "Proportioned for lectures, work, and evenings out. Comfortable bands that don't snag or dig in.",
               },
               {
                 title: 'Direct pricing',
@@ -1351,8 +1053,7 @@ export default function ZuviStore() {
               IMS Ghaziabad
             </h2>
             <p className="text-sm text-emerald-100/55 leading-relaxed max-w-md">
-              Over 80 pieces found homes at our campus event. Watch the reels or open full
-              screen.
+              Over 80 pieces found homes at our campus event. Watch the reels or open full screen.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {['video1.mp4', 'video2.mp4', 'video3.mp4'].map((vid, idx) => (
@@ -1446,7 +1147,7 @@ export default function ZuviStore() {
                       className="flex items-center gap-3 p-3 rounded-lg border border-white/[0.06] bg-[#0a1410]/50"
                     >
                       <img
-                        src={getImageUrl(item.cardImage)}
+                        src={imageUrl(item.cardImage)}
                         alt={item.name}
                         className="w-14 h-14 rounded-md object-cover bg-[#0c1612] shrink-0"
                       />
@@ -1487,7 +1188,7 @@ export default function ZuviStore() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {isGalleryOpen && (
+        {isGalleryOpen && activeGalleryItem && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1529,7 +1230,7 @@ export default function ZuviStore() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ duration: 0.25 }}
-                    src={getImageUrl(
+                    src={imageUrl(
                       activeGalleryItem.angles[galleryIndex]?.file || activeGalleryItem.cardImage
                     )}
                     alt={activeGalleryItem.name}
@@ -1771,8 +1472,7 @@ export default function ZuviStore() {
                   </div>
 
                   <p className="text-[11px] text-emerald-100/40 leading-relaxed pt-0.5">
-                    Pay via UPI, QR, cards, or netbanking. Verified automatically — no UTR
-                    needed.
+                    Pay via UPI, QR, cards, or netbanking. Verified automatically — no UTR needed.
                   </p>
 
                   {paymentError && (
@@ -1786,9 +1486,7 @@ export default function ZuviStore() {
                     disabled={isProcessingPayment}
                     className="w-full bg-amber-200 hover:bg-amber-100 disabled:opacity-50 text-[#0c1612] font-medium py-3 rounded-full text-sm transition-colors mt-1"
                   >
-                    {isProcessingPayment
-                      ? 'Opening Razorpay…'
-                      : `Pay ₹${selectedItem.price}`}
+                    {isProcessingPayment ? 'Opening Razorpay…' : `Pay ₹${selectedItem.price}`}
                   </button>
                 </form>
               )}
@@ -1885,8 +1583,7 @@ export default function ZuviStore() {
                         <span className="text-amber-200 shrink-0">₹{ord.price}</span>
                       </div>
                       <p className="text-emerald-100/50">
-                        Status:{' '}
-                        <span className="text-amber-200/80">{ord.status}</span>
+                        Status: <span className="text-amber-200/80">{ord.status}</span>
                       </p>
                       {ord.razorpayOrderId && (
                         <p className="text-emerald-100/35 font-mono break-all text-[10px]">
