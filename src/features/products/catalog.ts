@@ -156,7 +156,7 @@ export const catalogItems: StoreProduct[] = [
     id: 'gold-vine-hand-bracelet',
     category: 'BRACELTS',
     name: 'Gold Vine Hand Bracelet',
-    price: 449,
+    price: 15,
     originalPrice: 1299,
     badge: 'Multi-angle',
     tagline: 'Botanical vine hand bracelet and floral hathphool styling.',
