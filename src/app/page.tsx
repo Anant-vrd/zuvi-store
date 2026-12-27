@@ -32,6 +32,13 @@ import {
   type CategoryName,
   type StoreProduct,
 } from '@/features/products';
+import { useCart } from '@/features/cart/CartContext';
+import { CartDrawer } from '@/features/cart/CartDrawer';
+import {
+  FREE_DELIVERY_THRESHOLD,
+  DELIVERY_FEE_BELOW_THRESHOLD,
+  getDeliveryQuote,
+} from '@/features/cart/delivery';
 
 declare global {
   interface Window {
@@ -45,6 +52,8 @@ declare global {
 interface OrderRecord {
   id: string;
   productName: string;
+  subtotal?: number;
+  deliveryFee?: number;
   price: number;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
@@ -52,6 +61,14 @@ interface OrderRecord {
   city: string;
   pincode: string;
   createdAt?: { seconds?: number };
+}
+
+interface CheckoutItem {
+  name: string;
+  price: number;
+  originalPrice: number;
+  deliveryFee: number;
+  itemsSummary?: { id: string; name: string; quantity: number; price: number }[];
 }
 
 const MERCHANT_NAME = 'ZUVI Jewelry';
@@ -83,42 +100,44 @@ function loadRazorpayCheckoutScript(): Promise<boolean> {
 }
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 36 },
+  hidden: { opacity: 0, y: 28 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.55,
-      delay: i * 0.06,
+      duration: 0.7,
+      delay: i * 0.08,
       ease: [0.22, 1, 0.36, 1] as const,
     },
   }),
 };
 
 const cardReveal = {
-  hidden: { opacity: 0, y: 40, scale: 0.97 },
+  hidden: { opacity: 0, y: 36, scale: 0.97 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const },
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
   },
 };
 
 export default function ZuviStore() {
+  const { items: cartItems, totalItems, subtotal, addToCart, openCart, clearCart } = useCart();
+
   const { scrollY, scrollYProgress } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, { damping: 50, stiffness: 400 });
-  const skewFromVelocity = useTransform(smoothVelocity, [-1200, 0, 1200], [1.5, 0, -1.5]);
+  const skewFromVelocity = useTransform(smoothVelocity, [-1200, 0, 1200], [1.2, 0, -1.2]);
 
-  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '10%']);
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '8%']);
 
   // Soft cursor spotlight (desktop)
   const cursorX = useMotionValue(-400);
   const cursorY = useMotionValue(-400);
   const smoothX = useSpring(cursorX, { stiffness: 90, damping: 28, mass: 0.55 });
   const smoothY = useSpring(cursorY, { stiffness: 90, damping: 28, mass: 0.55 });
-  const glowBg = useMotionTemplate`radial-gradient(420px circle at ${smoothX}px ${smoothY}px, rgba(212, 175, 55, 0.06), rgba(52, 120, 85, 0.04) 40%, transparent 72%)`;
+  const glowBg = useMotionTemplate`radial-gradient(520px circle at ${smoothX}px ${smoothY}px, rgba(230, 201, 122, 0.065), rgba(16, 185, 129, 0.04) 42%, transparent 72%)`;
 
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
@@ -129,36 +148,42 @@ export default function ZuviStore() {
     return () => window.removeEventListener('mousemove', onMove);
   }, [cursorX, cursorY]);
 
+  // Hero scroll choreography
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress: heroProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
   });
-  const heroSmooth = useSpring(heroProgress, { stiffness: 100, damping: 30 });
+  const heroSmooth = useSpring(heroProgress, { stiffness: 90, damping: 30 });
+  const heroScale = useTransform(heroSmooth, [0, 1], [1, 1.12]);
+  const heroY = useTransform(heroSmooth, [0, 1], ['0%', '14%']);
+  const heroTextOpacity = useTransform(heroSmooth, [0, 0.55], [1, 0]);
+  const heroTextY = useTransform(heroSmooth, [0, 0.6], [0, -32]);
 
-  const heroTextY = useTransform(heroSmooth, [0, 1], ['0%', '-18%']);
-  const heroTextOpacity = useTransform(heroSmooth, [0, 0.6, 1], [1, 0.85, 0.3]);
-  const heroProductY = useTransform(heroSmooth, [0, 1], ['0%', '22%']);
-  const heroProductScale = useTransform(heroSmooth, [0, 1], [1, 0.9]);
-  const heroProductOpacity = useTransform(heroSmooth, [0, 0.75, 1], [1, 0.9, 0.4]);
-
-  const proofRef = useRef<HTMLElement>(null);
-  const { scrollYProgress: proofProgress } = useScroll({
-    target: proofRef,
+  // Anatomy scroll choreography
+  const anatomyRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: anatomyProgress } = useScroll({
+    target: anatomyRef,
     offset: ['start end', 'end start'],
   });
-  const proofSmooth = useSpring(proofProgress, { stiffness: 90, damping: 28 });
-  const proofOpacity = useTransform(proofSmooth, [0, 0.2, 0.8, 1], [0.3, 1, 1, 0.4]);
-  const proofY = useTransform(proofSmooth, [0, 0.3, 0.7, 1], [40, 0, 0, -20]);
+  const anatomySmooth = useSpring(anatomyProgress, { stiffness: 80, damping: 28 });
+  const anatomyScale = useTransform(anatomySmooth, [0, 0.5, 1], [0.92, 1.04, 0.96]);
+  const anatomyRotate = useTransform(anatomySmooth, [0, 1], [-4, 4]);
 
+  // Exploded layers scroll choreography
+  const layersRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: layersProgress } = useScroll({
+    target: layersRef,
+    offset: ['start end', 'end start'],
+  });
+  const layerSpread = useTransform(layersProgress, [0.15, 0.65], [0, 1]);
+  const layer1Y = useTransform(layerSpread, [0, 1], [28, -14]);
+  const layer2Y = useTransform(layerSpread, [0, 1], [12, 0]);
+  const layer3Y = useTransform(layerSpread, [0, 1], [-8, 14]);
+  const layer4Y = useTransform(layerSpread, [0, 1], [-24, 28]);
+
+  // Campus showcase ref
   const eventRef = useRef<HTMLElement>(null);
-  const { scrollYProgress: eventProgress } = useScroll({
-    target: eventRef,
-    offset: ['start end', 'end start'],
-  });
-  const eventSmooth = useSpring(eventProgress, { stiffness: 90, damping: 28 });
-  const eventVideoScale = useTransform(eventSmooth, [0, 0.35, 0.65, 1], [0.94, 1, 1, 0.96]);
-  const eventVideoOpacity = useTransform(eventSmooth, [0, 0.25, 0.75, 1], [0.4, 1, 1, 0.5]);
 
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -167,6 +192,7 @@ export default function ZuviStore() {
   const [userOrders, setUserOrders] = useState<OrderRecord[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [addedFeedbackId, setAddedFeedbackId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -315,8 +341,7 @@ export default function ZuviStore() {
 
   const featuredRing = ringCatalog[0] ?? catalogItems[0];
   const [heroRingId, setHeroRingId] = useState<string>(featuredRing?.id ?? '');
-  const activeHeroRing =
-    ringCatalog.find((r) => r.id === heroRingId) ?? featuredRing;
+  const activeHeroRing = ringCatalog.find((r) => r.id === heroRingId) ?? featuredRing;
 
   const [tiltDeg, setTiltDeg] = useState(0);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -326,13 +351,16 @@ export default function ZuviStore() {
   const startTilt = useRef<number>(0);
 
   const [activeVideo, setActiveVideo] = useState('video1.mp4');
+  const [videoFramedCircular, setVideoFramedCircular] = useState(true);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState({
+  const defaultPrice = activeHeroRing?.price ?? 349;
+  const [selectedItem, setSelectedItem] = useState<CheckoutItem>({
     name: activeHeroRing?.name ?? 'Imperial Emerald Ring',
-    price: activeHeroRing?.price ?? 350,
-    originalPrice: activeHeroRing?.originalPrice ?? 999,
+    price: defaultPrice,
+    originalPrice: activeHeroRing?.originalPrice ?? 599,
+    deliveryFee: getDeliveryQuote(defaultPrice).deliveryFee,
   });
   const [errors, setErrors] = useState<{ phone?: string; pincode?: string }>({});
   const [step, setStep] = useState<'form' | 'success'>('form');
@@ -343,6 +371,19 @@ export default function ZuviStore() {
     razorpayPaymentId: string;
   } | null>(null);
 
+  const checkoutTotal = selectedItem.price + selectedItem.deliveryFee;
+
+  const handleAddItemToCart = (product: StoreProduct, qty = 1, openDrawerAfter = false) => {
+    addToCart(product, qty);
+    setAddedFeedbackId(product.id);
+    window.setTimeout(() => {
+      setAddedFeedbackId((prev) => (prev === product.id ? null : prev));
+    }, 1200);
+    if (openDrawerAfter) {
+      openCart();
+    }
+  };
+
   const openItemGallery = (item: StoreProduct, index = 0) => {
     setActiveGalleryItem(item);
     setGalleryIndex(index);
@@ -350,19 +391,48 @@ export default function ZuviStore() {
   };
 
   const handleBuyNow = (
-    item = {
+    item: Omit<CheckoutItem, 'deliveryFee'> & { deliveryFee?: number } = {
       name: activeHeroRing?.name ?? 'Imperial Emerald Ring',
-      price: activeHeroRing?.price ?? 350,
-      originalPrice: activeHeroRing?.originalPrice ?? 999,
+      price: activeHeroRing?.price ?? 349,
+      originalPrice: activeHeroRing?.originalPrice ?? 599,
     }
   ) => {
-    setSelectedItem(item);
+    setSelectedItem({
+      ...item,
+      deliveryFee: item.deliveryFee ?? getDeliveryQuote(item.price).deliveryFee,
+    });
     setErrors({});
     setPaymentError('');
     setCompletedPayment(null);
     setIsProcessingPayment(false);
     setStep('form');
     setIsCheckoutOpen(true);
+  };
+
+  const handleCartCheckout = () => {
+    if (cartItems.length === 0) return;
+
+    const originalTotal = cartItems.reduce(
+      (sum, entry) => sum + entry.product.originalPrice * entry.quantity,
+      0
+    );
+    const summaryLabel =
+      cartItems.length === 1
+        ? `${cartItems[0].product.name} × ${cartItems[0].quantity}`
+        : `ZUVI Cart (${totalItems} items)`;
+
+    handleBuyNow({
+      name: summaryLabel,
+      price: subtotal,
+      originalPrice: Math.max(originalTotal, subtotal),
+      deliveryFee: getDeliveryQuote(subtotal).deliveryFee,
+      itemsSummary: cartItems.map((entry) => ({
+        id: entry.product.id,
+        name: entry.product.name,
+        quantity: entry.quantity,
+        price: entry.product.price,
+      })),
+    });
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -448,8 +518,11 @@ export default function ZuviStore() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: selectedItem.price,
+          amount: checkoutTotal,
+          subtotal: selectedItem.price,
+          deliveryFee: selectedItem.deliveryFee,
           itemTitle: selectedItem.name,
+          items: selectedItem.itemsSummary,
           customerName: formData.name.trim(),
           customerEmail: user?.email || '',
           customerPhone: formData.phone.trim(),
@@ -477,9 +550,10 @@ export default function ZuviStore() {
         },
         notes: {
           address: `${formData.address.trim()}, ${formData.city.trim()} - ${formData.pincode.trim()}`,
+          deliveryFee: String(selectedItem.deliveryFee),
         },
         theme: {
-          color: '#1a2e24',
+          color: '#10241c',
         },
         handler: async (response: {
           razorpay_order_id: string;
@@ -512,7 +586,10 @@ export default function ZuviStore() {
                 city: formData.city.trim(),
                 pincode: formData.pincode.trim(),
                 productName: selectedItem.name,
-                price: selectedItem.price,
+                items: selectedItem.itemsSummary ?? null,
+                subtotal: selectedItem.price,
+                deliveryFee: selectedItem.deliveryFee,
+                price: checkoutTotal,
                 paymentMethod: 'razorpay',
                 paymentStatus: 'paid',
                 razorpayOrderId: response.razorpay_order_id,
@@ -521,6 +598,10 @@ export default function ZuviStore() {
                 createdAt: serverTimestamp(),
               });
               await fetchUserOrders(user.uid);
+            }
+
+            if (selectedItem.itemsSummary && selectedItem.itemsSummary.length > 0) {
+              clearCart();
             }
 
             setCompletedPayment({
@@ -560,8 +641,8 @@ export default function ZuviStore() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a1511] text-[#f0f7f3] font-sans selection:bg-amber-300/80 selection:text-[#0c1612] overflow-x-hidden relative">
-      {/* Atmospheric depth field */}
+    <div className="min-h-screen bg-[#07120e] text-[#eef6f2] font-sans selection:bg-amber-200 selection:text-[#07120e] overflow-x-hidden relative">
+      {/* Deep emerald atmospheric background */}
       <motion.div
         style={{ y: bgY }}
         aria-hidden="true"
@@ -571,165 +652,146 @@ export default function ZuviStore() {
           className="absolute inset-0 h-[130%]"
           style={{
             background: `
-              radial-gradient(ellipse 80% 55% at 12% 18%, rgba(36, 95, 68, 0.42) 0%, transparent 58%),
-              radial-gradient(ellipse 70% 50% at 88% 28%, rgba(28, 78, 56, 0.32) 0%, transparent 55%),
-              radial-gradient(ellipse 90% 60% at 50% 95%, rgba(18, 55, 40, 0.55) 0%, transparent 60%),
-              linear-gradient(165deg, #0a1511 0%, #0e1c16 35%, #0b1813 70%, #08120e 100%)
+              radial-gradient(ellipse 75% 50% at 50% 10%, rgba(28, 84, 58, 0.45) 0%, transparent 60%),
+              radial-gradient(ellipse 65% 45% at 15% 45%, rgba(20, 62, 44, 0.35) 0%, transparent 58%),
+              radial-gradient(ellipse 70% 50% at 85% 70%, rgba(16, 52, 38, 0.38) 0%, transparent 62%),
+              linear-gradient(180deg, #060f0b 0%, #091712 40%, #0b1c15 75%, #060e0b 100%)
             `,
           }}
         />
-        <motion.div
-          animate={{ x: ['-6%', '8%', '-6%'], y: ['0%', '12%', '0%'], scale: [1, 1.08, 1] }}
-          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -left-[10%] top-[8%] w-[55vw] max-w-[640px] h-[45vh] rounded-full bg-emerald-500/[0.07] blur-[100px]"
-        />
-        <motion.div
-          animate={{ x: ['5%', '-8%', '5%'], y: ['0%', '-10%', '0%'], scale: [1, 1.06, 1] }}
-          transition={{ duration: 28, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -right-[8%] top-[38%] w-[50vw] max-w-[560px] h-[40vh] rounded-full bg-teal-400/[0.06] blur-[110px]"
-        />
-        <motion.div
-          animate={{ opacity: [0.35, 0.55, 0.35], scale: [1, 1.12, 1] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute left-1/2 -translate-x-1/2 bottom-[5%] w-[40vw] max-w-[480px] h-[30vh] rounded-full bg-amber-300/[0.04] blur-[90px]"
-        />
         <div
-          className="absolute inset-0 opacity-[0.035] mix-blend-overlay"
+          className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
           style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
           }}
         />
       </motion.div>
 
-      {/* Cursor spotlight — desktop only */}
+      {/* Cursor glow — desktop */}
       <div aria-hidden="true" className="hidden md:block fixed inset-0 pointer-events-none z-[1]">
         <motion.div style={{ background: glowBg }} className="absolute inset-0" />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0c1612]/90 backdrop-blur-xl">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <a href="/" className="text-xl sm:text-2xl tracking-[0.2em] text-amber-200 font-medium">
-              ZUVI
+      {/* Minimal Floating Header */}
+      <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/[0.06] bg-[#07120e]/75 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+          <nav className="hidden md:flex items-center gap-7 text-[10px] tracking-[0.2em] uppercase text-emerald-100/60">
+            <a href="#anatomy" className="hover:text-amber-200 transition-colors">
+              Anatomy
             </a>
-            <span className="hidden sm:inline text-[10px] tracking-[0.15em] uppercase text-emerald-200/50 border-l border-white/10 pl-3">
-              Anti-tarnish
-            </span>
-          </div>
-
-          <nav className="hidden lg:flex items-center gap-8 text-[11px] tracking-[0.12em] uppercase text-emerald-100/60">
+            <a href="#craft" className="hover:text-amber-200 transition-colors">
+              Craft
+            </a>
             <a href="#collections" className="hover:text-amber-200 transition-colors">
               Shop
             </a>
-            <a href="#proof" className="hover:text-amber-200 transition-colors">
-              Why ZUVI
-            </a>
-            <a href="#event" className="hover:text-amber-200 transition-colors">
-              Campus
-            </a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <a
+            href="/"
+            className="text-lg sm:text-xl tracking-[0.38em] text-amber-200 font-light uppercase md:absolute md:left-1/2 md:-translate-x-1/2"
+          >
+            ZUVI
+          </a>
+
+          <div className="flex items-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => setIsWishlistOpen(true)}
-              className="text-[11px] tracking-wide text-emerald-100/70 hover:text-amber-200 transition-colors px-2 py-1.5"
+              className="text-[11px] tracking-wide text-emerald-100/70 hover:text-amber-200 transition-colors"
+              aria-label="Open wishlist"
             >
-              ♥ {wishlistIds.length > 0 && <span className="text-amber-200">{wishlistIds.length}</span>}
+              ♥{wishlistIds.length > 0 && <span className="ml-1 text-amber-200">{wishlistIds.length}</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={openCart}
+              className="text-[10px] tracking-[0.16em] uppercase text-emerald-100/80 hover:text-amber-200 border border-white/15 rounded-full px-3 py-1.5 transition-colors"
+            >
+              Bag{totalItems > 0 && <span className="ml-1 text-amber-200 font-medium">({totalItems})</span>}
             </button>
 
             {!authLoading && user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    fetchUserOrders(user.uid);
-                    setIsOrdersOpen(true);
-                  }}
-                  className="text-[11px] tracking-wide text-emerald-100/70 hover:text-amber-200 transition-colors px-2 py-1.5 hidden sm:inline"
-                >
-                  Orders
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="text-[11px] tracking-wide text-emerald-100/50 hover:text-amber-200 transition-colors px-2 py-1.5 hidden md:inline"
-                  title={user.email || undefined}
-                >
-                  Sign out
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  fetchUserOrders(user.uid);
+                  setIsOrdersOpen(true);
+                }}
+                className="hidden sm:inline text-[10px] tracking-[0.16em] uppercase text-emerald-100/60 hover:text-amber-200 transition-colors"
+              >
+                Orders
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="text-[11px] tracking-wide text-emerald-100/70 hover:text-amber-200 transition-colors px-2 py-1.5"
+                className="hidden sm:inline text-[10px] tracking-[0.16em] uppercase text-emerald-100/60 hover:text-amber-200 transition-colors"
               >
                 Sign in
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() =>
-                handleBuyNow({
-                  name: activeHeroRing.name,
-                  price: activeHeroRing.price,
-                  originalPrice: activeHeroRing.originalPrice,
-                })
-              }
-              className="bg-amber-200 hover:bg-amber-100 text-[#0c1612] text-[11px] sm:text-xs font-medium tracking-wide px-3.5 sm:px-4 py-2 rounded-full transition-colors"
-            >
-              Order · ₹{activeHeroRing.price}
-            </button>
           </div>
         </div>
       </header>
 
+      {/* 1. CINEMATIC HERO */}
       <section
         ref={heroRef}
-        className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-12 sm:pb-20"
+        className="relative z-10 min-h-[100svh] flex flex-col justify-end pt-20 pb-10 sm:pb-14 px-4 sm:px-8 max-w-7xl mx-auto"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          <motion.div
-            style={{ y: heroTextY, opacity: heroTextOpacity }}
-            className="order-2 lg:order-1 space-y-6"
-          >
+        <motion.div
+          style={{ scale: heroScale, y: heroY }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none px-6"
+        >
+          <div className="relative w-full max-w-[680px] aspect-square flex items-center justify-center">
+            <div className="absolute inset-12 rounded-full bg-emerald-400/[0.08] blur-[120px]" />
+            <div className="absolute inset-28 rounded-full bg-amber-200/[0.06] blur-[90px]" />
+            <motion.div
+              style={{ rotate: tiltDeg }}
+              transition={{ type: 'spring', stiffness: 180, damping: 26 }}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              className="relative z-10 pointer-events-auto cursor-grab active:cursor-grabbing select-none touch-pan-y"
+            >
+              <img
+                src={imageUrl(activeHeroRing.cardImage)}
+                alt={activeHeroRing.name}
+                className="w-[78vw] max-w-[520px] max-h-[56vh] object-contain drop-shadow-[0_40px_90px_rgba(0,0,0,0.85)] pointer-events-none"
+              />
+            </motion.div>
+          </div>
+        </motion.div>
+
+        <motion.div
+          style={{ opacity: heroTextOpacity, y: heroTextY }}
+          className="relative z-20 flex flex-col md:flex-row md:items-end justify-between gap-6"
+        >
+          <div className="max-w-md space-y-4">
             <motion.p
               custom={0}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className="text-[11px] tracking-[0.2em] uppercase text-amber-200/80"
+              className="text-[10px] tracking-[0.26em] uppercase text-amber-200/80"
             >
-              Launch pricing · From ₹{activeHeroRing.price}
+              18K PVD Gold · Anti-Tarnish
             </motion.p>
-
             <motion.h1
               custom={1}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className="text-3xl sm:text-4xl md:text-[2.75rem] leading-[1.15] text-white font-light tracking-tight"
+              className="font-serif text-4xl sm:text-5xl md:text-6xl leading-[1.04] text-white font-light tracking-tight"
             >
-              Jewelry that holds
+              Golden shine,
               <br />
-              <span className="text-amber-200/90">its finish</span>
+              <span className="italic text-amber-200/95">built to stay.</span>
             </motion.h1>
-
-            <motion.p
-              custom={2}
-              variants={fadeUp}
-              initial="hidden"
-              animate="visible"
-              className="text-sm sm:text-base text-emerald-100/65 leading-relaxed max-w-md"
-            >
-              18k PVD gold over stainless steel. Water-resistant, skin-safe, and made for everyday
-              campus and work wear — without the tarnish.
-            </motion.p>
-
             <motion.div
-              custom={3}
+              custom={2}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
@@ -737,128 +799,305 @@ export default function ZuviStore() {
             >
               <button
                 type="button"
-                onClick={() =>
-                  handleBuyNow({
-                    name: activeHeroRing.name,
-                    price: activeHeroRing.price,
-                    originalPrice: activeHeroRing.originalPrice,
-                  })
-                }
-                className="bg-amber-200 hover:bg-amber-100 text-[#0c1612] text-sm font-medium px-6 py-3 rounded-full transition-colors"
+                onClick={() => handleAddItemToCart(activeHeroRing, 1, true)}
+                className="bg-amber-200 hover:bg-amber-100 text-[#07120e] text-[11px] font-semibold tracking-[0.12em] uppercase px-6 py-3 rounded-full transition-colors"
               >
-                Order {activeHeroRing.name.split(' ').slice(0, 2).join(' ')} · ₹{activeHeroRing.price}
+                {addedFeedbackId === activeHeroRing.id
+                  ? 'Added to Bag'
+                  : `Add to Bag · ₹${activeHeroRing.price}`}
               </button>
-              <button
-                type="button"
-                onClick={() => toggleWishlist(activeHeroRing.id)}
-                className={`text-sm px-4 py-3 rounded-full border transition-colors ${
-                  wishlistIds.includes(activeHeroRing.id)
-                    ? 'border-amber-200/50 text-amber-200 bg-amber-200/10'
-                    : 'border-white/10 text-emerald-100/70 hover:border-white/20 hover:text-white'
-                }`}
+              <a
+                href="#collections"
+                className="text-[11px] tracking-[0.14em] uppercase text-emerald-100/80 hover:text-amber-200 border border-white/15 hover:border-amber-200/40 px-5 py-3 rounded-full transition-colors"
               >
-                {wishlistIds.includes(activeHeroRing.id) ? 'Saved' : 'Save'}
-              </button>
+                Explore Pieces
+              </a>
             </motion.div>
-
-            <motion.div
-              custom={4}
-              variants={fadeUp}
-              initial="hidden"
-              animate="visible"
-              className="flex items-baseline gap-3 pt-2 text-sm text-emerald-100/50"
-            >
-              <span className="text-xl text-amber-200 font-medium">₹{activeHeroRing.price}</span>
-              <span className="line-through text-emerald-100/30">₹{activeHeroRing.originalPrice}</span>
-              <span className="text-[11px] tracking-wide uppercase">· Free campus delivery</span>
-            </motion.div>
-          </motion.div>
+          </div>
 
           <motion.div
-            style={{ y: heroProductY, scale: heroProductScale, opacity: heroProductOpacity }}
-            className="order-1 lg:order-2"
+            custom={3}
+            variants={fadeUp}
+            initial="hidden"
+            animate="visible"
+            className="flex flex-col items-start md:items-end gap-2"
           >
-            <div className="relative rounded-2xl border border-white/[0.07] bg-[#0f1c17]/80 overflow-hidden">
-              <div
-                className="relative h-72 sm:h-80 md:h-[400px] flex flex-col items-center justify-center cursor-grab active:cursor-grabbing select-none touch-pan-y"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-              >
-                <motion.div
-                  style={{ rotate: tiltDeg }}
-                  transition={{ type: 'spring', stiffness: 200, damping: 24 }}
-                  className="relative z-10 flex flex-col items-center"
-                >
-                  <img
-                    src={imageUrl(activeHeroRing.cardImage)}
-                    alt={activeHeroRing.name}
-                    className="max-h-48 sm:max-h-56 md:max-h-64 w-auto object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.5)] pointer-events-none"
-                  />
-                </motion.div>
-                <p className="absolute bottom-4 left-0 right-0 text-center text-[10px] tracking-wide text-emerald-100/40">
-                  Drag to tilt · Tap for angles
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 px-4 pb-4 overflow-x-auto">
-                {ringCatalog.slice(0, 7).map((ring) => {
-                  const isSelected = ring.id === activeHeroRing.id;
-                  return (
-                    <button
-                      key={ring.id}
-                      type="button"
-                      onClick={() => {
-                        setHeroRingId(ring.id);
-                        setTiltDeg(0);
-                      }}
-                      title={ring.name}
-                      className={`w-11 h-11 rounded-lg overflow-hidden border shrink-0 transition-all ${
-                        isSelected
-                          ? 'border-amber-200/70 ring-1 ring-amber-200/30'
-                          : 'border-white/10 opacity-60 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={imageUrl(ring.cardImage)}
-                        alt={ring.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => openItemGallery(activeHeroRing, 0)}
-                  className="ml-auto text-[10px] tracking-wide uppercase text-emerald-100/50 hover:text-amber-200 transition-colors shrink-0 px-2"
-                >
-                  {activeHeroRing.angles.length} angles →
-                </button>
-              </div>
+            <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1">
+              {ringCatalog.slice(0, 6).map((ring) => {
+                const isSelected = ring.id === activeHeroRing.id;
+                return (
+                  <button
+                    key={ring.id}
+                    type="button"
+                    onClick={() => {
+                      setHeroRingId(ring.id);
+                      setTiltDeg(0);
+                    }}
+                    title={ring.name}
+                    className={`w-10 h-10 rounded-full overflow-hidden border shrink-0 transition-all bg-[#0b1c15] ${
+                      isSelected
+                        ? 'border-amber-200 scale-105'
+                        : 'border-white/15 opacity-55 hover:opacity-100'
+                    }`}
+                  >
+                    <img
+                      src={imageUrl(ring.cardImage)}
+                      alt={ring.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                );
+              })}
             </div>
+            <p className="text-[10px] tracking-[0.18em] uppercase text-emerald-100/45">
+              {activeHeroRing.name} · Drag to tilt · Tap for angles
+            </p>
           </motion.div>
+        </motion.div>
+      </section>
+
+      {/* 2. ANATOMY CALLOUT SECTION */}
+      <section
+        id="anatomy"
+        ref={anatomyRef}
+        className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 border-t border-white/[0.06] bg-gradient-to-b from-[#081510] to-[#0b1f17]"
+      >
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-14 sm:mb-20">
+            <p className="text-[10px] tracking-[0.26em] uppercase text-amber-200/75 mb-3">
+              The Architecture
+            </p>
+            <h2 className="font-serif text-3xl sm:text-5xl font-light text-white tracking-tight">
+              Precision in every detail
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-6 items-center">
+            <div className="space-y-10 lg:space-y-24 order-2 lg:order-1 lg:text-right">
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6 }}
+                className="space-y-1.5"
+              >
+                <p className="text-xs tracking-[0.18em] uppercase text-amber-200">
+                  Vacuum PVD Finish
+                </p>
+                <p className="text-xs text-emerald-100/60 leading-relaxed max-w-xs lg:ml-auto">
+                  18k gold color bonded over surgical steel so daily water, sweat, and perfume never dull the luster.
+                </p>
+                <div className="hidden lg:block h-px w-20 bg-gradient-to-l from-amber-200/50 to-transparent ml-auto mt-3" />
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="space-y-1.5"
+              >
+                <p className="text-xs tracking-[0.18em] uppercase text-amber-200">
+                  Skin-Safe Core
+                </p>
+                <p className="text-xs text-emerald-100/60 leading-relaxed max-w-xs lg:ml-auto">
+                  Hypoallergenic 316L stainless steel base engineered for all-day comfort without green marks.
+                </p>
+                <div className="hidden lg:block h-px w-20 bg-gradient-to-l from-amber-200/50 to-transparent ml-auto mt-3" />
+              </motion.div>
+            </div>
+
+            <motion.div
+              style={{ scale: anatomyScale, rotate: anatomyRotate }}
+              className="order-1 lg:order-2 flex items-center justify-center relative py-6"
+            >
+              <div className="absolute w-64 h-64 rounded-full bg-emerald-400/[0.09] blur-[75px]" />
+              <img
+                src={imageUrl(activeHeroRing.cardImage)}
+                alt={activeHeroRing.name}
+                onClick={() => openItemGallery(activeHeroRing, 0)}
+                className="relative z-10 w-64 sm:w-80 object-contain drop-shadow-[0_30px_70px_rgba(0,0,0,0.75)] cursor-pointer"
+              />
+            </motion.div>
+
+            <div className="space-y-10 lg:space-y-24 order-3">
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6 }}
+                className="space-y-1.5"
+              >
+                <p className="text-xs tracking-[0.18em] uppercase text-amber-200">
+                  Water-Resistant
+                </p>
+                <p className="text-xs text-emerald-100/60 leading-relaxed max-w-xs">
+                  Designed for lectures, commutes, handwashing, and evening plans without removing your stack.
+                </p>
+                <div className="hidden lg:block h-px w-20 bg-gradient-to-r from-amber-200/50 to-transparent mt-3" />
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="space-y-1.5"
+              >
+                <p className="text-xs tracking-[0.18em] uppercase text-amber-200">
+                  Direct Pricing
+                </p>
+                <p className="text-xs text-emerald-100/60 leading-relaxed max-w-xs">
+                  Free delivery on orders ₹{FREE_DELIVERY_THRESHOLD}+ (flat ₹{DELIVERY_FEE_BELOW_THRESHOLD} below), verified instantly via Razorpay.
+                </p>
+                <div className="hidden lg:block h-px w-20 bg-gradient-to-r from-amber-200/50 to-transparent mt-3" />
+              </motion.div>
+            </div>
+          </div>
         </div>
       </section>
 
+      {/* 3. STORY & METRICS BAND */}
+      <section className="relative z-10 py-20 sm:py-28 px-4 sm:px-8 border-t border-white/[0.06] bg-[#0d2219]">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.7 }}
+            className="rounded-2xl border border-white/[0.08] bg-[#07140f] p-8 sm:p-12 flex items-center justify-center relative overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(230,201,122,0.08),transparent_65%)]" />
+            <img
+              src={imageUrl((ringCatalog[1] ?? activeHeroRing).cardImage)}
+              alt="Signature ZUVI design"
+              className="relative z-10 max-h-64 sm:max-h-80 object-contain drop-shadow-[0_24px_50px_rgba(0,0,0,0.65)]"
+            />
+          </motion.div>
+
+          <div className="space-y-6">
+            <p className="text-[10px] tracking-[0.26em] uppercase text-amber-200/75">
+              Our Promise
+            </p>
+            <h2 className="font-serif text-3xl sm:text-5xl font-light text-white leading-[1.1]">
+              Crafted to outlast
+              <br />
+              <span className="italic text-amber-200/90">the season.</span>
+            </h2>
+            <p className="text-sm text-emerald-100/65 leading-relaxed max-w-md">
+              Every ZUVI piece is selected for weight, mirror finish, and daily resilience—so you can wear it every day and keep its original tone over time.
+            </p>
+
+            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/10 max-w-md">
+              <div>
+                <p className="font-serif text-2xl sm:text-3xl text-amber-200 font-light">18k</p>
+                <p className="text-[10px] tracking-[0.16em] uppercase text-emerald-100/45 mt-1">
+                  PVD Tone
+                </p>
+              </div>
+              <div>
+                <p className="font-serif text-2xl sm:text-3xl text-amber-200 font-light">316L</p>
+                <p className="text-[10px] tracking-[0.16em] uppercase text-emerald-100/45 mt-1">
+                  Steel Core
+                </p>
+              </div>
+              <div>
+                <p className="font-serif text-2xl sm:text-3xl text-amber-200 font-light">₹{FREE_DELIVERY_THRESHOLD}</p>
+                <p className="text-[10px] tracking-[0.16em] uppercase text-emerald-100/45 mt-1">
+                  Free Ship
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. EXPLODED LAYERS */}
+      <section
+        id="craft"
+        ref={layersRef}
+        className="relative z-10 py-24 sm:py-32 px-4 sm:px-8 border-t border-white/[0.06] bg-[#081510]"
+      >
+        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+          <div className="space-y-4">
+            <p className="text-[10px] tracking-[0.26em] uppercase text-amber-200/75">
+              Zero Compromise
+            </p>
+            <h2 className="font-serif text-3xl sm:text-5xl font-light text-white leading-[1.08]">
+              Every layer,
+              <br />
+              <span className="italic text-amber-200/90">in the open.</span>
+            </h2>
+            <p className="text-sm text-emerald-100/60 leading-relaxed max-w-sm">
+              What makes anti-tarnish jewelry actually hold up is what sits beneath the shine. Four engineered stages keep every ring, pendant, and bracelet bright.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {[
+              {
+                num: '01',
+                title: 'Anti-Tarnish Seal Coat',
+                desc: 'Invisible protective barrier resisting perfume, humidity, and skin oils.',
+                y: layer1Y,
+              },
+              {
+                num: '02',
+                title: '18k PVD Gold Layer',
+                desc: 'Physical vapor deposition for rich, fade-resistant color depth.',
+                y: layer2Y,
+              },
+              {
+                num: '03',
+                title: 'Precision Hand Setting',
+                desc: 'Low-profile stone prongs and smooth edges that never snag fabrics.',
+                y: layer3Y,
+              },
+              {
+                num: '04',
+                title: '316L Stainless Foundation',
+                desc: 'Hypoallergenic, rust-free structural band built for everyday wear.',
+                y: layer4Y,
+              },
+            ].map((layer) => (
+              <motion.div
+                key={layer.num}
+                style={{ y: layer.y }}
+                className="flex items-start gap-4 p-4 sm:p-5 rounded-xl border border-white/[0.08] bg-[#0d2118]/90 backdrop-blur-sm"
+              >
+                <span className="font-serif text-lg text-amber-200/90 shrink-0">{layer.num}</span>
+                <div>
+                  <h3 className="text-sm font-medium text-white tracking-wide">{layer.title}</h3>
+                  <p className="text-xs text-emerald-100/55 mt-1 leading-relaxed">{layer.desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. COLLECTIONS GRID */}
       <section
         id="collections"
-        className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-white/[0.06]"
+        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28 border-t border-white/[0.06]"
       >
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-8% 0px' }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8"
+          transition={{ duration: 0.55 }}
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10"
         >
           <div>
-            <p className="text-[11px] tracking-[0.2em] uppercase text-amber-200/70 mb-1">Shop</p>
-            <h2 className="text-2xl sm:text-3xl font-light text-white tracking-tight">
+            <p className="text-[10px] tracking-[0.26em] uppercase text-amber-200/75 mb-2">
+              Curated Edit
+            </p>
+            <h2 className="font-serif text-3xl sm:text-5xl font-light text-white tracking-tight">
               Collections
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
             {CATEGORIES.map((category) => {
               const active = selectedCategory === category;
               return (
@@ -866,9 +1105,9 @@ export default function ZuviStore() {
                   key={category}
                   type="button"
                   onClick={() => setSelectedCategory(category)}
-                  className={`px-3.5 py-1.5 rounded-full text-[11px] tracking-wide transition-colors shrink-0 ${
+                  className={`px-4 py-1.5 rounded-full text-[11px] tracking-[0.08em] uppercase transition-colors shrink-0 ${
                     active
-                      ? 'bg-amber-200 text-[#0c1612] font-medium'
+                      ? 'bg-amber-200 text-[#07120e] font-semibold'
                       : 'text-emerald-100/55 hover:text-white border border-transparent hover:border-white/10'
                   }`}
                 >
@@ -880,22 +1119,23 @@ export default function ZuviStore() {
         </motion.div>
 
         {visibleCategoryItems.length === 0 ? (
-          <div className="rounded-xl border border-white/[0.06] bg-[#0f1c17]/50 p-10 text-center">
-            <p className="text-base text-amber-200/90">
+          <div className="rounded-2xl border border-white/[0.06] bg-[#0b1c15]/60 p-12 text-center">
+            <p className="font-serif text-2xl text-amber-200/90">
               {CATEGORY_LABELS[selectedCategory]} — Coming Soon
             </p>
-            <p className="text-xs text-emerald-100/50 mt-1.5">
+            <p className="text-xs text-emerald-100/50 mt-2">
               New anti-tarnish pieces are being staged for this collection.
             </p>
           </div>
         ) : (
           <motion.div
             style={{ skewY: skewFromVelocity }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 origin-center"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 origin-center"
           >
             <AnimatePresence mode="popLayout">
               {visibleCategoryItems.map((item, i) => {
                 const isWishlisted = wishlistIds.includes(item.id);
+                const isAdded = addedFeedbackId === item.id;
                 return (
                   <motion.article
                     key={item.id}
@@ -903,21 +1143,21 @@ export default function ZuviStore() {
                     variants={cardReveal}
                     initial="hidden"
                     whileInView="visible"
-                    viewport={{ once: true, amount: 0.25, margin: '0px 0px -5% 0px' }}
-                    transition={{ delay: Math.min(i * 0.05, 0.3) }}
-                    className="group border border-white/[0.06] rounded-xl bg-[#0f1c17]/50 hover:border-white/12 transition-colors overflow-hidden flex flex-col"
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ delay: Math.min(i * 0.05, 0.25) }}
+                    className="group border border-white/[0.07] rounded-2xl bg-[#0c1d16]/75 hover:border-amber-200/25 transition-all overflow-hidden flex flex-col"
                   >
                     <div
                       onClick={() => openItemGallery(item, 0)}
-                      className="relative h-52 sm:h-56 bg-[#0a1410]/80 flex items-center justify-center cursor-pointer"
+                      className="relative h-60 bg-[#08130f] flex items-center justify-center cursor-pointer overflow-hidden"
                     >
                       <img
                         src={imageUrl(item.cardImage)}
                         alt={item.name}
-                        className="max-h-[85%] max-w-[85%] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="max-h-[82%] max-w-[82%] object-contain transition-transform duration-500 group-hover:scale-[1.06]"
                       />
                       {item.badge && (
-                        <span className="absolute top-3 left-3 text-[9px] tracking-[0.12em] uppercase text-amber-200/80 bg-[#0c1612]/80 px-2 py-0.5 rounded">
+                        <span className="absolute top-3.5 left-3.5 text-[9px] tracking-[0.14em] uppercase text-amber-200/85 bg-[#07120e]/85 border border-amber-200/15 px-2.5 py-0.5 rounded-full">
                           {item.badge}
                         </span>
                       )}
@@ -928,30 +1168,30 @@ export default function ZuviStore() {
                           toggleWishlist(item.id);
                         }}
                         aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                        className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${
+                        className={`absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-sm transition-colors ${
                           isWishlisted
                             ? 'bg-amber-200/20 text-amber-200'
-                            : 'bg-[#0c1612]/60 text-emerald-100/50 hover:text-amber-200'
+                            : 'bg-[#07120e]/70 text-emerald-100/50 hover:text-amber-200'
                         }`}
                       >
                         {isWishlisted ? '♥' : '♡'}
                       </button>
                     </div>
 
-                    <div className="p-4 sm:p-5 flex flex-col flex-1 gap-3">
+                    <div className="p-5 flex flex-col flex-1 gap-3">
                       <div>
-                        <h3 className="text-base sm:text-lg text-white font-medium leading-snug">
+                        <h3 className="font-serif text-xl text-white font-light leading-snug">
                           {item.name}
                         </h3>
-                        <p className="text-xs text-emerald-100/50 mt-1.5 leading-relaxed line-clamp-2">
+                        <p className="text-xs text-emerald-100/55 mt-1.5 leading-relaxed line-clamp-2">
                           {item.tagline}
                         </p>
                       </div>
 
-                      <div className="mt-auto pt-3 border-t border-white/[0.05] flex items-center justify-between gap-2">
+                      <div className="mt-auto pt-4 border-t border-white/[0.06] flex items-center justify-between gap-2">
                         <div className="flex items-baseline gap-2">
                           <span className="text-base text-amber-200 font-medium">₹{item.price}</span>
-                          <span className="text-[11px] line-through text-emerald-100/25">
+                          <span className="text-[11px] line-through text-emerald-100/30">
                             ₹{item.originalPrice}
                           </span>
                         </div>
@@ -960,11 +1200,18 @@ export default function ZuviStore() {
                             <button
                               type="button"
                               onClick={() => openItemGallery(item, 0)}
-                              className="text-[11px] text-emerald-100/45 hover:text-amber-200 transition-colors px-2 py-1.5"
+                              className="text-[10px] tracking-wide uppercase text-emerald-100/45 hover:text-amber-200 transition-colors px-2 py-1.5"
                             >
                               Angles
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => handleAddItemToCart(item, 1, false)}
+                            className="text-[10px] tracking-wide uppercase border border-amber-200/50 text-amber-200 hover:bg-amber-200/15 px-3 py-1.5 rounded-full transition-colors"
+                          >
+                            {isAdded ? 'Added' : 'Add to Cart'}
+                          </button>
                           <button
                             type="button"
                             onClick={() =>
@@ -974,7 +1221,7 @@ export default function ZuviStore() {
                                 originalPrice: item.originalPrice,
                               })
                             }
-                            className="text-[11px] font-medium bg-amber-200/90 hover:bg-amber-100 text-[#0c1612] px-3.5 py-1.5 rounded-full transition-colors"
+                            className="text-[10px] font-semibold tracking-wide uppercase bg-amber-200 hover:bg-amber-100 text-[#07120e] px-3.5 py-1.5 rounded-full transition-colors"
                           >
                             Buy
                           </button>
@@ -989,82 +1236,34 @@ export default function ZuviStore() {
         )}
       </section>
 
-      <section
-        id="proof"
-        ref={proofRef}
-        className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-white/[0.06]"
-      >
-        <motion.div style={{ opacity: proofOpacity, y: proofY }}>
-          <p className="text-[11px] tracking-[0.2em] uppercase text-amber-200/70 mb-1">Craft</p>
-          <h2 className="text-2xl sm:text-3xl font-light text-white tracking-tight mb-8 sm:mb-10">
-            Why it lasts
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {[
-              {
-                title: '18k PVD gold',
-                body: 'Vacuum-deposited gold over surgical-grade steel. Resists sweat, water, and everyday wear without turning skin green.',
-              },
-              {
-                title: 'Built for real days',
-                body: "Proportioned for lectures, work, and evenings out. Comfortable bands that don't snag or dig in.",
-              },
-              {
-                title: 'Direct pricing',
-                body: 'Transparent launch prices from ₹350. Instant Razorpay checkout and order history under your account.',
-              },
-            ].map((block, i) => (
-              <motion.div
-                key={block.title}
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{
-                  duration: 0.5,
-                  delay: i * 0.1,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="space-y-2"
-              >
-                <h3 className="text-base sm:text-lg text-amber-200/90 font-medium">{block.title}</h3>
-                <p className="text-sm text-emerald-100/55 leading-relaxed">{block.body}</p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      </section>
-
+      {/* 6. CAMPUS EVENT REELS (Circular Medallion + Widescreen Toggle) */}
       <section
         id="event"
         ref={eventRef}
-        className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 border-t border-white/[0.06]"
+        className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-24 border-t border-white/[0.06]"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-4"
-          >
-            <p className="text-[11px] tracking-[0.2em] uppercase text-amber-200/70">Campus</p>
-            <h2 className="text-2xl sm:text-3xl font-light text-white tracking-tight">
-              IMS Ghaziabad
-            </h2>
-            <p className="text-sm text-emerald-100/55 leading-relaxed max-w-md">
-              Over 80 pieces found homes at our campus event. Watch the reels or open full screen.
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <p className="text-[10px] tracking-[0.26em] uppercase text-amber-200/75">
+              Community
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+            <h2 className="font-serif text-3xl sm:text-5xl font-light text-white tracking-tight">
+              IMS Ghaziabad Showcase
+            </h2>
+            <p className="text-sm text-emerald-100/60 leading-relaxed max-w-md">
+              Over 80 pieces found homes at our campus event. Switch reels, toggle the circular
+              medallion, or open full screen.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-2">
               {['video1.mp4', 'video2.mp4', 'video3.mp4'].map((vid, idx) => (
                 <button
                   key={vid}
                   type="button"
                   onClick={() => setActiveVideo(vid)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] tracking-wide transition-colors ${
+                  className={`px-3.5 py-1.5 rounded-full text-[11px] tracking-wide transition-colors ${
                     activeVideo === vid
-                      ? 'bg-amber-200 text-[#0c1612] font-medium'
-                      : 'text-emerald-100/50 border border-white/10 hover:border-white/20 hover:text-white'
+                      ? 'bg-amber-200 text-[#07120e] font-medium'
+                      : 'text-emerald-100/55 border border-white/10 hover:border-white/25 hover:text-white'
                   }`}
                 >
                   Reel {idx + 1}
@@ -1072,43 +1271,89 @@ export default function ZuviStore() {
               ))}
               <button
                 type="button"
+                onClick={() => setVideoFramedCircular((prev) => !prev)}
+                className="px-3.5 py-1.5 rounded-full text-[11px] tracking-wide text-emerald-100/75 border border-white/15 hover:border-amber-200/40 transition-colors"
+              >
+                {videoFramedCircular ? 'Widescreen' : 'Circle Frame'}
+              </button>
+              <button
+                type="button"
                 onClick={() => setIsVideoModalOpen(true)}
-                className="px-3 py-1.5 rounded-full text-[11px] tracking-wide text-amber-200/80 border border-amber-200/20 hover:bg-amber-200/10 transition-colors"
+                className="px-3.5 py-1.5 rounded-full text-[11px] tracking-wide text-amber-200/85 border border-amber-200/25 hover:bg-amber-200/10 transition-colors"
               >
                 Expand
               </button>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            style={{ scale: eventVideoScale, opacity: eventVideoOpacity }}
-            className="rounded-xl overflow-hidden border border-white/[0.07] bg-[#0a1410] aspect-video"
-          >
-            <video
-              key={activeVideo}
-              src={encodeURI(`/videos/${activeVideo}`)}
-              controls
-              playsInline
-              className="w-full h-full object-cover"
-            />
-          </motion.div>
+          <div className="lg:col-span-7 flex justify-center">
+            <div
+              className={`relative overflow-hidden border border-amber-200/25 bg-[#08130f] shadow-[0_30px_90px_rgba(0,0,0,0.75)] transition-all duration-500 ${
+                videoFramedCircular
+                  ? 'w-72 h-72 sm:w-[420px] sm:h-[420px] lg:w-[480px] lg:h-[480px] rounded-full ring-1 ring-emerald-400/20'
+                  : 'w-full aspect-video rounded-2xl'
+              }`}
+            >
+              <video
+                key={activeVideo}
+                src={encodeURI(`/videos/${activeVideo}`)}
+                controls
+                playsInline
+                className="w-full h-full object-cover scale-105"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-white/[0.06] py-8 mt-4">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] tracking-wide text-emerald-100/40">
+      {/* 7. FINALE */}
+      <section className="relative z-10 py-28 sm:py-36 px-4 sm:px-8 border-t border-white/[0.06] bg-gradient-to-b from-[#0a1a14] to-[#050c09]">
+        <div className="max-w-4xl mx-auto text-center space-y-6">
+          <p className="text-[10px] tracking-[0.28em] uppercase text-amber-200/75">
+            ZUVI · Anti-Tarnish
+          </p>
+          <h2 className="font-serif text-4xl sm:text-6xl font-light text-white leading-[1.08]">
+            Yours, <span className="italic text-amber-200">when you&apos;re ready.</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-emerald-100/55 max-w-md mx-auto">
+            Free delivery on orders ₹{FREE_DELIVERY_THRESHOLD}+ · Flat ₹{DELIVERY_FEE_BELOW_THRESHOLD} below · Secure Razorpay checkout.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => handleAddItemToCart(activeHeroRing, 1, true)}
+              className="bg-amber-200 hover:bg-amber-100 text-[#07120e] text-[11px] font-semibold tracking-[0.14em] uppercase px-7 py-3.5 rounded-full transition-colors"
+            >
+              Add Signature Piece
+            </button>
+            <button
+              type="button"
+              onClick={openCart}
+              className="text-[11px] tracking-[0.14em] uppercase text-emerald-100/80 hover:text-amber-200 border border-white/15 hover:border-amber-200/40 px-6 py-3.5 rounded-full transition-colors"
+            >
+              View Bag ({totalItems})
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer className="relative z-10 border-t border-white/[0.06] py-8 bg-[#050c09]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] tracking-[0.2em] uppercase text-emerald-100/40">
           <span>ZUVI · zuvis.in</span>
-          <span>18k PVD gold · Anti-tarnish · Razorpay</span>
+          <span>18K PVD · Anti-Tarnish · Free Delivery ₹{FREE_DELIVERY_THRESHOLD}+</span>
         </div>
       </footer>
 
+      <CartDrawer onCheckout={handleCartCheckout} />
+
+      {/* Wishlist Drawer */}
       <AnimatePresence>
         {isWishlistOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end"
             onClick={() => setIsWishlistOpen(false)}
           >
             <motion.div
@@ -1117,14 +1362,14 @@ export default function ZuviStore() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#0f1c17] border-l border-white/10 h-full p-5 sm:p-6 overflow-y-auto"
+              className="w-full max-w-md bg-[#0b1c15] border-l border-white/10 h-full p-5 sm:p-6 overflow-y-auto"
             >
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <p className="text-[10px] tracking-[0.15em] uppercase text-amber-200/70">
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-amber-200/70">
                     Saved ({wishlistedItems.length})
                   </p>
-                  <h3 className="text-xl text-white font-light mt-0.5">Wishlist</h3>
+                  <h3 className="font-serif text-2xl text-white font-light mt-0.5">Wishlist</h3>
                 </div>
                 <button
                   type="button"
@@ -1144,18 +1389,28 @@ export default function ZuviStore() {
                   {wishlistedItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 p-3 rounded-lg border border-white/[0.06] bg-[#0a1410]/50"
+                      className="flex items-center gap-3 p-3 rounded-xl border border-white/[0.07] bg-[#07140f]"
                     >
                       <img
                         src={imageUrl(item.cardImage)}
                         alt={item.name}
-                        className="w-14 h-14 rounded-md object-cover bg-[#0c1612] shrink-0"
+                        className="w-14 h-14 rounded-lg object-contain bg-[#0c1d16] shrink-0 p-1"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-white truncate">{item.name}</p>
-                        <p className="text-xs text-amber-200/80 mt-0.5">₹{item.price}</p>
+                        <p className="text-xs text-amber-200/85 mt-0.5">₹{item.price}</p>
                       </div>
                       <div className="flex flex-col gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsWishlistOpen(false);
+                            handleAddItemToCart(item, 1, true);
+                          }}
+                          className="text-[10px] border border-amber-200/50 text-amber-200 px-2.5 py-1 rounded-full"
+                        >
+                          Add Cart
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -1166,7 +1421,7 @@ export default function ZuviStore() {
                               originalPrice: item.originalPrice,
                             });
                           }}
-                          className="text-[10px] font-medium bg-amber-200 text-[#0c1612] px-2.5 py-1 rounded-full"
+                          className="text-[10px] font-medium bg-amber-200 text-[#07120e] px-2.5 py-1 rounded-full"
                         >
                           Buy
                         </button>
@@ -1187,6 +1442,7 @@ export default function ZuviStore() {
         )}
       </AnimatePresence>
 
+      {/* Gallery Modal */}
       <AnimatePresence>
         {isGalleryOpen && activeGalleryItem && (
           <motion.div
@@ -1202,14 +1458,14 @@ export default function ZuviStore() {
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#0f1c17] border border-white/10 rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
+              className="bg-[#0b1c15] border border-white/10 rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
-                  <p className="text-[10px] tracking-[0.15em] uppercase text-amber-200/70">
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-amber-200/70">
                     {activeGalleryItem.angles[galleryIndex]?.label || 'View'}
                   </p>
-                  <h3 className="text-xl text-white font-light mt-0.5">
+                  <h3 className="font-serif text-2xl text-white font-light mt-0.5">
                     {activeGalleryItem.name}
                   </h3>
                 </div>
@@ -1222,7 +1478,7 @@ export default function ZuviStore() {
                 </button>
               </div>
 
-              <div className="h-56 sm:h-72 rounded-xl bg-[#0a1410] border border-white/[0.06] flex items-center justify-center p-4 mb-4">
+              <div className="h-56 sm:h-72 rounded-xl bg-[#07140f] border border-white/[0.06] flex items-center justify-center p-4 mb-4">
                 <AnimatePresence mode="wait">
                   <motion.img
                     key={activeGalleryItem.angles[galleryIndex]?.file || activeGalleryItem.cardImage}
@@ -1248,8 +1504,8 @@ export default function ZuviStore() {
                       onClick={() => setGalleryIndex(idx)}
                       className={`px-3 py-1.5 rounded-full text-[11px] tracking-wide shrink-0 transition-colors ${
                         galleryIndex === idx
-                          ? 'bg-amber-200 text-[#0c1612] font-medium'
-                          : 'text-emerald-100/50 border border-white/10 hover:text-white'
+                          ? 'bg-amber-200 text-[#07120e] font-medium'
+                          : 'text-emerald-100/55 border border-white/10 hover:text-white'
                       }`}
                     >
                       {ang.label}
@@ -1269,13 +1525,24 @@ export default function ZuviStore() {
                     onClick={() => {
                       const item = activeGalleryItem;
                       setIsGalleryOpen(false);
+                      handleAddItemToCart(item, 1, true);
+                    }}
+                    className="text-[11px] font-medium border border-amber-200/60 text-amber-200 hover:bg-amber-200/15 px-3.5 py-2 rounded-full transition-colors"
+                  >
+                    Add to Cart
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const item = activeGalleryItem;
+                      setIsGalleryOpen(false);
                       handleBuyNow({
                         name: item.name,
                         price: item.price,
                         originalPrice: item.originalPrice,
                       });
                     }}
-                    className="text-[11px] font-medium bg-amber-200 hover:bg-amber-100 text-[#0c1612] px-4 py-2 rounded-full transition-colors"
+                    className="text-[11px] font-semibold bg-amber-200 hover:bg-amber-100 text-[#07120e] px-4 py-2 rounded-full transition-colors"
                   >
                     Buy · ₹{activeGalleryItem.price}
                   </button>
@@ -1286,6 +1553,7 @@ export default function ZuviStore() {
         )}
       </AnimatePresence>
 
+      {/* Video Modal */}
       <AnimatePresence>
         {isVideoModalOpen && (
           <motion.div
@@ -1301,10 +1569,10 @@ export default function ZuviStore() {
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#0f1c17] border border-white/10 rounded-2xl max-w-3xl w-full p-4 sm:p-5"
+              className="bg-[#0b1c15] border border-white/10 rounded-2xl max-w-3xl w-full p-4 sm:p-5"
             >
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base text-white font-light">IMS Ghaziabad reel</h3>
+                <h3 className="font-serif text-lg text-white font-light">IMS Ghaziabad reel</h3>
                 <button
                   type="button"
                   onClick={() => setIsVideoModalOpen(false)}
@@ -1327,6 +1595,7 @@ export default function ZuviStore() {
         )}
       </AnimatePresence>
 
+      {/* Checkout Modal */}
       <AnimatePresence>
         {isCheckoutOpen && (
           <motion.div
@@ -1342,20 +1611,35 @@ export default function ZuviStore() {
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#0f1c17] border border-white/10 rounded-2xl max-w-md w-full p-5 sm:p-6 my-6"
+              className="bg-[#0b1c15] border border-white/10 rounded-2xl max-w-md w-full p-5 sm:p-6 my-6"
             >
               <div className="flex items-start justify-between mb-5">
                 <div>
-                  <p className="text-[10px] tracking-[0.15em] uppercase text-amber-200/70">
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-amber-200/70">
                     Checkout · Razorpay
                   </p>
-                  <h3 className="text-xl text-white font-light mt-0.5">{selectedItem.name}</h3>
-                  <p className="text-sm text-emerald-100/50 mt-1">
-                    ₹{selectedItem.price}{' '}
-                    <span className="line-through text-emerald-100/25">
-                      ₹{selectedItem.originalPrice}
-                    </span>
-                  </p>
+                  <h3 className="font-serif text-2xl text-white font-light mt-0.5">
+                    {selectedItem.name}
+                  </h3>
+                  <div className="text-xs text-emerald-100/60 mt-1.5 space-y-0.5">
+                    <p>
+                      Items: ₹{selectedItem.price}{' '}
+                      <span className="line-through text-emerald-100/25">
+                        ₹{selectedItem.originalPrice}
+                      </span>
+                    </p>
+                    <p>
+                      Delivery:{' '}
+                      {selectedItem.deliveryFee === 0 ? (
+                        <span className="text-amber-200">FREE (₹{FREE_DELIVERY_THRESHOLD}+)</span>
+                      ) : (
+                        <span>₹{selectedItem.deliveryFee}</span>
+                      )}
+                    </p>
+                    <p className="text-sm text-amber-200 font-medium pt-0.5">
+                      Total: ₹{checkoutTotal}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -1370,14 +1654,14 @@ export default function ZuviStore() {
               {step === 'form' && (
                 <form onSubmit={handleCheckoutSubmit} className="space-y-3.5">
                   {!user && (
-                    <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-white/[0.06] bg-[#0a1410]/60 text-xs">
-                      <span className="text-emerald-100/50">
-                        Sign in to save address & track orders
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-white/[0.06] bg-[#07140f] text-xs">
+                      <span className="text-emerald-100/55">
+                        Sign in to save address &amp; track orders
                       </span>
                       <button
                         type="button"
                         onClick={handleGoogleSignIn}
-                        className="shrink-0 bg-amber-200 text-[#0c1612] font-medium px-3 py-1.5 rounded-full text-[11px]"
+                        className="shrink-0 bg-amber-200 text-[#07120e] font-medium px-3 py-1.5 rounded-full text-[11px]"
                       >
                         Google
                       </button>
@@ -1394,7 +1678,7 @@ export default function ZuviStore() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="Your name"
-                      className="w-full bg-[#0a1410] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
+                      className="w-full bg-[#07140f] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
                     />
                   </div>
 
@@ -1413,7 +1697,7 @@ export default function ZuviStore() {
                         })
                       }
                       placeholder="9876543210"
-                      className="w-full bg-[#0a1410] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
+                      className="w-full bg-[#07140f] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
                     />
                     {errors.phone && (
                       <p className="text-[11px] text-rose-300/90 mt-1">{errors.phone}</p>
@@ -1430,7 +1714,7 @@ export default function ZuviStore() {
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                       placeholder="Hostel / House, Street, Landmark"
-                      className="w-full bg-[#0a1410] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
+                      className="w-full bg-[#07140f] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
                     />
                   </div>
 
@@ -1445,7 +1729,7 @@ export default function ZuviStore() {
                         value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                         placeholder="Ghaziabad"
-                        className="w-full bg-[#0a1410] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
+                        className="w-full bg-[#07140f] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
                       />
                     </div>
                     <div>
@@ -1463,7 +1747,7 @@ export default function ZuviStore() {
                           })
                         }
                         placeholder="201001"
-                        className="w-full bg-[#0a1410] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
+                        className="w-full bg-[#07140f] border border-white/10 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:outline-none focus:border-amber-200/40 transition-colors"
                       />
                       {errors.pincode && (
                         <p className="text-[11px] text-rose-300/90 mt-1">{errors.pincode}</p>
@@ -1472,7 +1756,8 @@ export default function ZuviStore() {
                   </div>
 
                   <p className="text-[11px] text-emerald-100/40 leading-relaxed pt-0.5">
-                    Pay via UPI, QR, cards, or netbanking. Verified automatically — no UTR needed.
+                    Free delivery on orders ₹{FREE_DELIVERY_THRESHOLD}+; ₹{DELIVERY_FEE_BELOW_THRESHOLD} below.
+                    Verified automatically via Razorpay.
                   </p>
 
                   {paymentError && (
@@ -1484,21 +1769,23 @@ export default function ZuviStore() {
                   <button
                     type="submit"
                     disabled={isProcessingPayment}
-                    className="w-full bg-amber-200 hover:bg-amber-100 disabled:opacity-50 text-[#0c1612] font-medium py-3 rounded-full text-sm transition-colors mt-1"
+                    className="w-full bg-amber-200 hover:bg-amber-100 disabled:opacity-50 text-[#07120e] font-semibold py-3 rounded-full text-sm transition-colors mt-1"
                   >
-                    {isProcessingPayment ? 'Opening Razorpay…' : `Pay ₹${selectedItem.price}`}
+                    {isProcessingPayment ? 'Opening Razorpay…' : `Pay ₹${checkoutTotal}`}
                   </button>
                 </form>
               )}
 
               {step === 'success' && (
                 <div className="text-center space-y-3 py-2">
-                  <p className="text-[10px] tracking-[0.15em] uppercase text-amber-200/70">
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-amber-200/70">
                     Payment verified
                   </p>
-                  <h4 className="text-2xl text-white font-light">Thank you, {formData.name}</h4>
+                  <h4 className="font-serif text-3xl text-white font-light">
+                    Thank you, {formData.name}
+                  </h4>
                   <p className="text-xs text-emerald-100/50 leading-relaxed font-mono break-all">
-                    {selectedItem.name} · ₹{selectedItem.price}
+                    {selectedItem.name} · Items ₹{selectedItem.price} + Delivery ₹{selectedItem.deliveryFee} = ₹{checkoutTotal}
                     <br />
                     Order: {completedPayment?.razorpayOrderId}
                     <br />
@@ -1520,7 +1807,7 @@ export default function ZuviStore() {
                     <button
                       type="button"
                       onClick={() => setIsCheckoutOpen(false)}
-                      className="text-[11px] font-medium bg-amber-200 text-[#0c1612] px-5 py-2 rounded-full"
+                      className="text-[11px] font-semibold bg-amber-200 text-[#07120e] px-5 py-2 rounded-full"
                     >
                       Done
                     </button>
@@ -1532,13 +1819,14 @@ export default function ZuviStore() {
         )}
       </AnimatePresence>
 
+      {/* Orders Drawer */}
       <AnimatePresence>
         {isOrdersOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end"
             onClick={() => setIsOrdersOpen(false)}
           >
             <motion.div
@@ -1547,14 +1835,14 @@ export default function ZuviStore() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#0f1c17] border-l border-white/10 h-full p-5 sm:p-6 overflow-y-auto"
+              className="w-full max-w-md bg-[#0b1c15] border-l border-white/10 h-full p-5 sm:p-6 overflow-y-auto"
             >
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <p className="text-[10px] tracking-[0.15em] uppercase text-amber-200/70 truncate max-w-[200px]">
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-amber-200/70 truncate max-w-[200px]">
                     {user?.email || 'Account'}
                   </p>
-                  <h3 className="text-xl text-white font-light mt-0.5">Orders</h3>
+                  <h3 className="font-serif text-2xl text-white font-light mt-0.5">Orders</h3>
                 </div>
                 <button
                   type="button"
@@ -1576,12 +1864,17 @@ export default function ZuviStore() {
                   {userOrders.map((ord) => (
                     <div
                       key={ord.id}
-                      className="p-4 rounded-lg border border-white/[0.06] bg-[#0a1410]/50 space-y-1.5 text-xs"
+                      className="p-4 rounded-xl border border-white/[0.07] bg-[#07140f] space-y-1.5 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-sm text-white font-medium">{ord.productName}</span>
                         <span className="text-amber-200 shrink-0">₹{ord.price}</span>
                       </div>
+                      {typeof ord.deliveryFee === 'number' && (
+                        <p className="text-emerald-100/40 text-[11px]">
+                          Delivery: {ord.deliveryFee === 0 ? 'FREE' : `₹${ord.deliveryFee}`}
+                        </p>
+                      )}
                       <p className="text-emerald-100/50">
                         Status: <span className="text-amber-200/80">{ord.status}</span>
                       </p>

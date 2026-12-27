@@ -1,4 +1,4 @@
-export type CategoryName = 'RINGS' | 'EARINGS' | 'JUMKA' | 'BRACELTS' | 'PENDANTS';
+export type CategoryName = 'RINGS' | 'EARINGS' | 'JUMKA' | 'BRACELTS' | 'PENDANTS' | 'KADA';
 
 export interface ProductAngle {
   file: string;
@@ -17,7 +17,7 @@ export interface StoreProduct {
   angles: ProductAngle[];
 }
 
-export const CATEGORIES: CategoryName[] = ['RINGS', 'EARINGS', 'JUMKA', 'BRACELTS', 'PENDANTS'];
+export const CATEGORIES: CategoryName[] = ['RINGS', 'EARINGS', 'JUMKA', 'BRACELTS', 'PENDANTS' , 'KADA'];
 
 export const CATEGORY_LABELS: Record<CategoryName, string> = {
   RINGS: 'Rings',
@@ -25,6 +25,7 @@ export const CATEGORY_LABELS: Record<CategoryName, string> = {
   JUMKA: 'Jhumkas',
   BRACELTS: 'Bracelets',
   PENDANTS: 'Pendants',
+  KADA: 'Kadas',
 };
 
 export const imageUrl = (file: string) => `/images/${encodeURIComponent(file)}`;
@@ -156,7 +157,7 @@ export const catalogItems: StoreProduct[] = [
     id: 'gold-vine-hand-bracelet',
     category: 'BRACELTS',
     name: 'Gold Vine Hand Bracelet',
-    price: 15,
+    price: 449,
     originalPrice: 1299,
     badge: 'Multi-angle',
     tagline: 'Botanical vine hand bracelet and floral hathphool styling.',
@@ -342,5 +343,123 @@ export const catalogItems: StoreProduct[] = [
       { file: 'a70e5d82-044e-4896-8d97-887589d9641a.png', label: 'Post' },
     ],
   },
+    {
+    id: 'sculpted-oval-pave-kada',
+    category: 'KADA',
+    name: 'Sculpted Oval Pavé Kada',
+    price: 499,
+    originalPrice: 1299,
+    badge: 'Multi-angle',
+    tagline: 'Open-cuff anti-tarnish gold kada with a crystal pavé oval centerpiece.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 12.57.15 PM (1).jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 12.57.15 PM (1).jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 12.57.15 PM.jpeg', label: 'Angle' },
+      { file: 'WhatsApp Image 2026-12-27 at 12.57.16 PM.jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'engraved-wave-kada',
+    category: 'KADA',
+    name: 'Engraved Wave Multi-Band Kada',
+    price: 349,
+    originalPrice: 1199,
+    badge: 'Multi-angle',
+    tagline: 'Interlocking anti-tarnish gold bands with fine geometric etching.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 1.00.43 PM.jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 1.00.43 PM.jpeg', label: 'Front' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.00.42 PM.jpeg', label: 'Angle' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.00.44 PM.jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'sculpted-curved-kada',
+    category: 'KADA',
+    name: 'Sculpted Curved Hinged Kada',
+    price: 399,
+    originalPrice: 1099,
+    badge: 'Multi-angle',
+    tagline: 'Mirror-finish contoured cuff kada with a clean hinged silhouette.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 12.59.39 PM (1).jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 12.59.39 PM (1).jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 12.59.39 PM.jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'heart-link-pave-kada',
+    category: 'KADA',
+    name: 'Heart Link Pavé Gold Kada',
+    price: 449,
+    originalPrice: 1299,
+    badge: 'Multi-angle',
+    tagline: 'Cuban-link and twin-rail gold cuff joined by a crystal pavé heart.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 1.04.57 PM (2).jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 1.04.57 PM (2).jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.04.57 PM (1).jpeg', label: 'Angle' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.04.57 PM.jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'star-etched-stacked-kada',
+    category: 'KADA',
+    name: 'Star-Etched Stacked Bangle Trio',
+    price: 349,
+    originalPrice: 1399,
+    badge: 'Multi-angle',
+    tagline: 'Three anti-tarnish gold cuffs finished with star engravings.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 1.03.40 PM.jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 1.03.40 PM.jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.03.40 PM (1).jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'emerald-butterfly-charm-bracelet',
+    category: 'KADA',
+    name: 'Emerald Butterfly Charm Link Bracelet',
+    price: 499,
+    originalPrice: 1249,
+    badge: 'Multi-angle',
+    tagline: 'Modular gold link band with emerald-pavé butterfly, heart, and botanical charms.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 1.02.27 PM (2).jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 1.02.27 PM (2).jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.02.27 PM (1).jpeg', label: 'Angles' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.02.27 PM.jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'intersecting-pave-kada',
+    category: 'KADA',
+    name: 'Intersecting Pavé Wave Kada',
+    price: 629,
+    originalPrice: 1349,
+    badge: 'Multi-angle',
+    tagline: 'Sculpted multi-strand anti-tarnish gold cuff accented with pavé crystal rails.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 1.07.27 PM (1).jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 1.07.27 PM (1).jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.07.27 PM.jpeg', label: 'Hinge' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.07.27 PM (2).jpeg', label: 'Model' },
+    ],
+  },
+  {
+    id: 'triple-rail-bead-kada',
+    category: 'KADA',
+    name: 'Triple-Rail Gold Bead Kada',
+    price: 529,
+    originalPrice: 1149,
+    badge: 'Multi-angle',
+    tagline: 'Three sleek anti-tarnish gold bands anchored by twin rows of polished spheres.',
+    cardImage: 'WhatsApp Image 2026-12-27 at 1.06.05 PM.jpeg',
+    angles: [
+      { file: 'WhatsApp Image 2026-12-27 at 1.06.05 PM.jpeg', label: 'Velvet' },
+      { file: 'WhatsApp Image 2026-12-27 at 1.06.05 PM (1).jpeg', label: 'Model' },
+    ],
+  },
+
 ];
 
