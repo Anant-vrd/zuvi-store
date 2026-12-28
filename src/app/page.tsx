@@ -98,13 +98,29 @@ function loadRazorpayCheckoutScript(): Promise<boolean> {
   });
 }
 
-function ZuviLogo({ className = 'h-9 w-auto' }: { className?: string }) {
+function BlendedZuviLogo({ className = 'h-9 w-auto sm:h-10' }: { className?: string }) {
   return (
-    <img
-      src={LOGO_SRC}
-      alt="ZUVI"
-      className={`${className} object-contain brightness-110 contrast-110`}
-    />
+    <span className="relative inline-flex items-center justify-center px-3 py-1">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-full bg-[#07120e]/90 blur-md"
+      />
+      <span
+        className="relative inline-flex items-center justify-center overflow-hidden"
+        style={{
+          WebkitMaskImage:
+            'radial-gradient(ellipse 74% 68% at 50% 50%, #000 42%, rgba(0,0,0,0.65) 70%, transparent 100%)',
+          maskImage:
+            'radial-gradient(ellipse 74% 68% at 50% 50%, #000 42%, rgba(0,0,0,0.65) 70%, transparent 100%)',
+        }}
+      >
+        <img
+          src={LOGO_SRC}
+          alt="ZUVI — Made to Be Seen"
+          className={`${className} object-contain mix-blend-lighten brightness-95 contrast-125 saturate-110`}
+        />
+      </span>
+    </span>
   );
 }
 
@@ -468,7 +484,7 @@ export default function ZuviStore() {
           deliveryFee: String(selectedItem.deliveryFee),
         },
         theme: {
-          color: '#2a3326',
+          color: '#10241c',
         },
         handler: async (response: {
           razorpay_order_id: string;
@@ -556,29 +572,29 @@ export default function ZuviStore() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f3eb] text-[#2a3326] selection:bg-[#c9b57a] selection:text-[#2a3326]">
+    <div className="min-h-screen bg-[#07120e] text-[#e8f1ec] selection:bg-amber-200/30 selection:text-amber-100">
       {/* Top bar */}
-      <div className="bg-[#2a3326] px-4 py-2 text-center text-[11px] tracking-wide text-[#e8e4d4]">
+      <div className="border-b border-emerald-400/15 bg-[#050d0a] px-4 py-2 text-center text-[11px] tracking-wide text-emerald-100/80">
         Free delivery on orders ₹{FREE_DELIVERY_THRESHOLD}+
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[#2a3326]/10 bg-[#f4f3eb]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-emerald-400/15 bg-[#07120e]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <nav className="hidden items-center gap-6 text-[13px] text-[#4a5344] md:flex">
-            <a href="#collections" className="hover:text-[#2a3326]">
+          <nav className="hidden items-center gap-6 text-[13px] text-emerald-100/70 md:flex">
+            <a href="#collections" className="hover:text-amber-200">
               Shop
             </a>
-            <a href="#story" className="hover:text-[#2a3326]">
+            <a href="#story" className="hover:text-amber-200">
               Story
             </a>
-            <a href="#craft" className="hover:text-[#2a3326]">
+            <a href="#craft" className="hover:text-amber-200">
               Details
             </a>
           </nav>
 
           <a href="/" aria-label="ZUVI Home" className="absolute left-1/2 -translate-x-1/2">
-            <ZuviLogo className="h-8 w-auto sm:h-9" />
+            <BlendedZuviLogo className="h-9 w-auto sm:h-10" />
           </a>
 
           <div className="ml-auto flex items-center gap-4 sm:gap-5">
@@ -589,7 +605,7 @@ export default function ZuviStore() {
                   fetchUserOrders(user.uid);
                   setIsOrdersOpen(true);
                 }}
-                className="hidden text-[13px] text-[#4a5344] hover:text-[#2a3326] sm:block"
+                className="hidden text-[13px] text-emerald-100/70 hover:text-amber-200 sm:block"
               >
                 Account
               </button>
@@ -597,7 +613,7 @@ export default function ZuviStore() {
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="hidden text-[13px] text-[#4a5344] hover:text-[#2a3326] sm:block"
+                className="hidden text-[13px] text-emerald-100/70 hover:text-amber-200 sm:block"
               >
                 Sign in
               </button>
@@ -606,17 +622,17 @@ export default function ZuviStore() {
               type="button"
               onClick={() => setIsWishlistOpen(true)}
               aria-label="Wishlist"
-              className="text-[15px] text-[#8a7340] hover:text-[#2a3326]"
+              className="text-[15px] text-amber-200/80 hover:text-amber-100"
             >
               ♡
               {wishlistIds.length > 0 && (
-                <span className="ml-0.5 text-[11px] align-top">{wishlistIds.length}</span>
+                <span className="ml-0.5 align-top text-[11px]">{wishlistIds.length}</span>
               )}
             </button>
             <button
               type="button"
               onClick={openCart}
-              className="text-[13px] text-[#2a3326] hover:text-[#8a7340]"
+              className="text-[13px] text-emerald-50 hover:text-amber-200"
             >
               Bag ({totalItems})
             </button>
@@ -625,30 +641,30 @@ export default function ZuviStore() {
       </header>
 
       <main>
-        {/* Hero — editorial, product-forward */}
+        {/* Hero — deep emerald radial */}
         <section
           ref={heroRef}
-          className="relative overflow-hidden bg-[#2a3326] text-[#f4f3eb]"
+          className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top,#134e37_0%,#0b1f17_55%,#07120e_100%)] text-[#f2f7f4]"
         >
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:py-16">
             <motion.div style={{ opacity: heroTextOpacity }} className="relative z-10 order-2 lg:order-1">
-              <p className="mb-3 text-[12px] tracking-[0.2em] uppercase text-[#c9b57a]">
-                ZUVI · Everyday fine
+              <p className="mb-3 text-[12px] uppercase tracking-[0.2em] text-amber-200/80">
+                ZUVI · Anti-tarnish everyday
               </p>
               <h1 className="font-serif text-[clamp(2.75rem,6vw,4.75rem)] font-normal leading-[1.05] tracking-tight">
                 A golden
                 <br />
                 kind of
                 <br />
-                <span className="italic text-[#c9b57a]">everyday.</span>
+                <span className="italic text-amber-200">everyday.</span>
               </h1>
-              <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-[#c8cbb8]">
-                Considered pieces with a warm 18K finish. Built for real days, not just occasions.
+              <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-emerald-100/70">
+                Premium anti-tarnish pieces with an 18K PVD gold finish. Built for real days, not just occasions.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   href="#collections"
-                  className="inline-flex h-11 items-center bg-[#c9b57a] px-6 text-[12px] font-medium tracking-wide text-[#2a3326] transition hover:bg-[#d8c58f]"
+                  className="inline-flex h-11 items-center bg-amber-200 px-6 text-[12px] font-semibold tracking-wide text-[#07120e] transition hover:bg-amber-100"
                 >
                   Shop the collection
                 </a>
@@ -656,13 +672,13 @@ export default function ZuviStore() {
                   <button
                     type="button"
                     onClick={() => openItemGallery(activeHeroRing, 0, '360')}
-                    className="inline-flex h-11 items-center border border-[#c9b57a]/50 px-5 text-[12px] tracking-wide text-[#e8e4d4] transition hover:border-[#c9b57a] hover:text-[#c9b57a]"
+                    className="inline-flex h-11 items-center border border-emerald-300/35 px-5 text-[12px] tracking-wide text-emerald-100 transition hover:border-amber-200 hover:text-amber-200"
                   >
                     View in 360°
                   </button>
                 )}
               </div>
-              <div className="mt-10 flex flex-wrap gap-x-5 gap-y-1 text-[11px] tracking-wide text-[#9aa08c]">
+              <div className="mt-10 flex flex-wrap gap-x-5 gap-y-1 text-[11px] tracking-wide text-emerald-200/55">
                 <span>18K PVD</span>
                 <span>·</span>
                 <span>316L steel</span>
@@ -672,7 +688,7 @@ export default function ZuviStore() {
             </motion.div>
 
             <div className="relative order-1 flex min-h-[320px] items-center justify-center lg:order-2 lg:min-h-[480px]">
-              <div className="absolute inset-[8%] rounded-full bg-[#3d4638]/80" />
+              <div className="absolute inset-[8%] rounded-full bg-[#0f3828]/80 ring-1 ring-emerald-400/20" />
               {activeHeroRing && (
                 <motion.div
                   style={{ y: heroImageY }}
@@ -682,12 +698,11 @@ export default function ZuviStore() {
                   <img
                     src={imageUrl(activeHeroRing.cardImage)}
                     alt={activeHeroRing.name}
-                    className="max-h-[360px] w-[75%] object-contain drop-shadow-2xl sm:max-h-[440px] lg:max-h-[500px]"
+                    className="max-h-[360px] w-[75%] object-contain drop-shadow-[0_28px_42px_rgba(0,0,0,0.65)] sm:max-h-[440px] lg:max-h-[500px]"
                     draggable={false}
                   />
                 </motion.div>
               )}
-              {/* Ring switcher */}
               <div className="absolute bottom-2 right-0 z-20 flex max-w-[90%] gap-1.5 overflow-x-auto pb-1">
                 {ringCatalog.slice(0, 6).map((ring) => (
                   <button
@@ -695,10 +710,10 @@ export default function ZuviStore() {
                     type="button"
                     onClick={() => setHeroRingId(ring.id)}
                     aria-label={`View ${ring.name}`}
-                    className={`h-11 w-11 shrink-0 overflow-hidden rounded-full border bg-[#e8e9dc] p-1 transition ${
+                    className={`h-11 w-11 shrink-0 overflow-hidden rounded-full border bg-[#0d241b] p-1 transition ${
                       ring.id === activeHeroRing?.id
-                        ? 'border-[#c9b57a] ring-1 ring-[#c9b57a]/40'
-                        : 'border-transparent opacity-70 hover:opacity-100'
+                        ? 'border-amber-200 ring-1 ring-amber-200/50'
+                        : 'border-emerald-400/20 opacity-70 hover:opacity-100'
                     }`}
                   >
                     <img
@@ -714,17 +729,17 @@ export default function ZuviStore() {
         </section>
 
         {/* Trust strip */}
-        <section className="border-y border-[#2a3326]/08 bg-[#e9eadc]">
+        <section className="border-y border-emerald-400/15 bg-[#0b1c15]">
           <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-5 text-center sm:grid-cols-4 sm:px-6 lg:px-8">
             {[
               ['Considered design', 'Quiet silhouettes'],
               ['Everyday comfort', 'Light to wear'],
-              ['18K PVD finish', 'Warm gold tone'],
+              ['18K PVD finish', 'Anti-tarnish shine'],
               ['Easy gifting', 'Ready to send'],
             ].map(([title, sub]) => (
               <div key={title}>
-                <p className="text-[13px] font-medium text-[#2a3326]">{title}</p>
-                <p className="mt-0.5 text-[11px] text-[#6b7260]">{sub}</p>
+                <p className="text-[13px] font-medium text-emerald-50">{title}</p>
+                <p className="mt-0.5 text-[11px] text-emerald-200/55">{sub}</p>
               </div>
             ))}
           </div>
@@ -734,10 +749,10 @@ export default function ZuviStore() {
         <section id="collections" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="mb-2 text-[12px] tracking-[0.18em] uppercase text-[#8a7340]">
+              <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-amber-200/75">
                 Find your piece
               </p>
-              <h2 className="font-serif text-4xl tracking-tight text-[#2a3326] sm:text-5xl">
+              <h2 className="font-serif text-4xl tracking-tight text-white sm:text-5xl">
                 The collection
               </h2>
             </div>
@@ -749,8 +764,8 @@ export default function ZuviStore() {
                   onClick={() => setSelectedCategory(category)}
                   className={`shrink-0 px-3.5 py-2 text-[12px] transition ${
                     selectedCategory === category
-                      ? 'bg-[#2a3326] text-[#f4f3eb]'
-                      : 'text-[#5c6454] hover:bg-[#e9eadc] hover:text-[#2a3326]'
+                      ? 'bg-amber-200 font-medium text-[#07120e]'
+                      : 'border border-emerald-400/20 bg-[#0b1c15] text-emerald-100/70 hover:border-amber-200/50 hover:text-amber-200'
                   }`}
                 >
                   {CATEGORY_LABELS[category]}
@@ -760,11 +775,11 @@ export default function ZuviStore() {
           </div>
 
           {visibleCategoryItems.length === 0 ? (
-            <div className="border border-[#2a3326]/10 bg-[#e9eadc] px-6 py-16 text-center">
-              <p className="font-serif text-2xl text-[#8a7340]">
+            <div className="border border-emerald-400/15 bg-[#0b1c15] px-6 py-16 text-center">
+              <p className="font-serif text-2xl text-amber-200">
                 {CATEGORY_LABELS[selectedCategory]} — coming soon
               </p>
-              <p className="mt-2 text-sm text-[#6b7260]">A new edit is on its way.</p>
+              <p className="mt-2 text-sm text-emerald-100/60">A new edit is on its way.</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 sm:gap-y-12 lg:grid-cols-3">
@@ -775,7 +790,7 @@ export default function ZuviStore() {
                   <article key={item.id} className="group min-w-0">
                     <div
                       onClick={() => openItemGallery(item, 0, '360')}
-                      className="relative flex aspect-[4/5] cursor-pointer items-center justify-center overflow-hidden bg-[#e9eadc]"
+                      className="relative flex aspect-[4/5] cursor-pointer items-center justify-center overflow-hidden border border-emerald-400/15 bg-[#0d241b]"
                     >
                       <img
                         src={imageUrl(item.cardImage)}
@@ -783,7 +798,7 @@ export default function ZuviStore() {
                         className="relative z-10 max-h-[78%] max-w-[78%] object-contain transition duration-500 group-hover:scale-[1.04]"
                       />
                       {item.badge && (
-                        <span className="absolute left-2.5 top-2.5 z-20 bg-[#f4f3eb] px-2 py-0.5 text-[10px] tracking-wide text-[#8a7340]">
+                        <span className="absolute left-2.5 top-2.5 z-20 border border-amber-200/30 bg-[#07120e]/90 px-2 py-0.5 text-[10px] tracking-wide text-amber-200">
                           {item.badge}
                         </span>
                       )}
@@ -794,20 +809,20 @@ export default function ZuviStore() {
                           toggleWishlist(item.id);
                         }}
                         aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                        className="absolute right-2.5 top-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f3eb]/90 text-base text-[#8a7340] transition hover:text-[#2a3326]"
+                        className="absolute right-2.5 top-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-emerald-400/20 bg-[#07120e]/90 text-base text-amber-200 transition hover:border-amber-200"
                       >
                         {isWishlisted ? '♥' : '♡'}
                       </button>
                     </div>
                     <div className="pt-3.5">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-serif text-lg leading-snug text-[#2a3326] sm:text-xl">
+                        <h3 className="font-serif text-lg leading-snug text-white sm:text-xl">
                           {item.name}
                         </h3>
-                        <span className="shrink-0 pt-0.5 text-sm text-[#8a7340]">₹{item.price}</span>
+                        <span className="shrink-0 pt-0.5 text-sm text-amber-200">₹{item.price}</span>
                       </div>
                       {item.tagline && (
-                        <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-[#6b7260]">
+                        <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-emerald-100/60">
                           {item.tagline}
                         </p>
                       )}
@@ -815,7 +830,7 @@ export default function ZuviStore() {
                         <button
                           type="button"
                           onClick={() => handleAddItemToCart(item, 1, false)}
-                          className="flex-1 border border-[#2a3326]/20 py-2 text-[11px] tracking-wide text-[#4a5344] transition hover:border-[#2a3326] hover:bg-[#2a3326] hover:text-white"
+                          className="flex-1 border border-emerald-300/30 py-2 text-[11px] tracking-wide text-emerald-100 transition hover:border-amber-200 hover:text-amber-200"
                         >
                           {isAdded ? 'Added' : 'Add to bag'}
                         </button>
@@ -828,13 +843,13 @@ export default function ZuviStore() {
                               originalPrice: item.originalPrice,
                             })
                           }
-                          className="flex-1 bg-[#2a3326] py-2 text-[11px] tracking-wide text-white transition hover:bg-[#3d4638]"
+                          className="flex-1 bg-amber-200 py-2 text-[11px] font-medium tracking-wide text-[#07120e] transition hover:bg-amber-100"
                         >
                           Buy now
                         </button>
                       </div>
                       {item.originalPrice > item.price && (
-                        <p className="mt-1.5 text-[11px] text-[#8a8a7a]">
+                        <p className="mt-1.5 text-[11px] text-emerald-200/45">
                           <span className="line-through">₹{item.originalPrice}</span>
                         </p>
                       )}
@@ -847,9 +862,9 @@ export default function ZuviStore() {
         </section>
 
         {/* Story */}
-        <section id="story" className="bg-[#2a3326] text-[#f4f3eb]">
+        <section id="story" className="border-y border-emerald-400/15 bg-[#0b1c15] text-[#f2f7f4]">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-8">
-            <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden bg-[#3d4638] sm:min-h-[420px]">
+            <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden border border-emerald-400/15 bg-[#0f3828] sm:min-h-[420px]">
               <img
                 src={imageUrl((ringCatalog[1] ?? activeHeroRing)?.cardImage)}
                 alt="ZUVI jewellery"
@@ -857,31 +872,31 @@ export default function ZuviStore() {
               />
             </div>
             <div className="max-w-md">
-              <p className="mb-3 text-[12px] tracking-[0.18em] uppercase text-[#c9b57a]">
+              <p className="mb-3 text-[12px] uppercase tracking-[0.18em] text-amber-200/80">
                 About ZUVI
               </p>
               <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
                 The beauty is
                 <br />
-                <span className="italic text-[#c9b57a]">in the details.</span>
+                <span className="italic text-amber-200">in the details.</span>
               </h2>
-              <p className="mt-5 text-[15px] leading-relaxed text-[#b8bcad]">
-                Jewellery that feels as natural as it looks. Warm gold tone, solid steel core, and
-                shapes you actually reach for again.
+              <p className="mt-5 text-[15px] leading-relaxed text-emerald-100/70">
+                Anti-tarnish jewellery that stays luminous through daily wear. Warm 18K PVD gold
+                tone over a 316L stainless steel core.
               </p>
-              <div className="mt-8 grid grid-cols-2 gap-6 border-t border-white/15 pt-6">
+              <div className="mt-8 grid grid-cols-2 gap-6 border-t border-emerald-400/15 pt-6">
                 <div>
-                  <p className="font-serif text-2xl text-[#c9b57a]">18K</p>
-                  <p className="mt-1 text-[11px] tracking-wide text-white/50">PVD gold tone</p>
+                  <p className="font-serif text-2xl text-amber-200">18K</p>
+                  <p className="mt-1 text-[11px] tracking-wide text-emerald-100/55">PVD gold tone</p>
                 </div>
                 <div>
-                  <p className="font-serif text-2xl text-[#c9b57a]">316L</p>
-                  <p className="mt-1 text-[11px] tracking-wide text-white/50">Stainless steel</p>
+                  <p className="font-serif text-2xl text-amber-200">316L</p>
+                  <p className="mt-1 text-[11px] tracking-wide text-emerald-100/55">Stainless steel</p>
                 </div>
               </div>
               <a
                 href="#craft"
-                className="mt-8 inline-block border-b border-[#c9b57a]/50 pb-1 text-[12px] tracking-wide text-[#c9b57a] transition hover:border-white hover:text-white"
+                className="mt-8 inline-block border-b border-amber-200/50 pb-1 text-[12px] tracking-wide text-amber-200 transition hover:border-white hover:text-white"
               >
                 See the details →
               </a>
@@ -892,39 +907,41 @@ export default function ZuviStore() {
         {/* Craft */}
         <section id="craft" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="mx-auto mb-10 max-w-xl text-center">
-            <p className="mb-2 text-[12px] tracking-[0.18em] uppercase text-[#8a7340]">
+            <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-amber-200/80">
               Why ZUVI
             </p>
-            <h2 className="font-serif text-4xl tracking-tight sm:text-5xl">Made for every day</h2>
+            <h2 className="font-serif text-4xl tracking-tight text-white sm:text-5xl">
+              Made for every day
+            </h2>
           </div>
-          <div className="grid gap-px bg-[#2a3326]/10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-px bg-emerald-400/15 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['18K PVD finish', 'A rich golden tone through physical vapour deposition.'],
+              ['18K PVD finish', 'A rich anti-tarnish golden tone through physical vapour deposition.'],
               ['316L stainless steel', 'A durable core that holds up to daily wear.'],
               ['Easy to style', 'Silhouettes that work with what you already own.'],
               ['Fair pricing', 'Considered design without the markup.'],
             ].map(([title, desc]) => (
-              <div key={title} className="bg-[#f4f3eb] px-6 py-8">
-                <h3 className="font-serif text-xl text-[#2a3326]">{title}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#6b7260]">{desc}</p>
+              <div key={title} className="bg-[#07120e] px-6 py-8">
+                <h3 className="font-serif text-xl text-white">{title}</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-emerald-100/60">{desc}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Community / video */}
-        <section id="event" className="border-y border-[#2a3326]/08 bg-[#e9eadc]">
+        <section id="event" className="border-y border-emerald-400/15 bg-[#0b1c15]">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-8">
             <div>
-              <p className="mb-2 text-[12px] tracking-[0.18em] uppercase text-[#8a7340]">
+              <p className="mb-2 text-[12px] uppercase tracking-[0.18em] text-amber-200/80">
                 In the real world
               </p>
-              <h2 className="font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+              <h2 className="font-serif text-3xl leading-tight tracking-tight text-white sm:text-4xl">
                 A moment with
                 <br />
                 our community
               </h2>
-              <p className="mt-4 max-w-sm text-[14px] leading-relaxed text-[#6b7260]">
+              <p className="mt-4 max-w-sm text-[14px] leading-relaxed text-emerald-100/65">
                 Campus showcase and the people who showed up.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -935,8 +952,8 @@ export default function ZuviStore() {
                     onClick={() => setActiveVideo(vid)}
                     className={`px-3 py-1.5 text-[11px] tracking-wide transition ${
                       activeVideo === vid
-                        ? 'bg-[#2a3326] text-white'
-                        : 'border border-[#2a3326]/15 text-[#5c6454] hover:border-[#2a3326]/40'
+                        ? 'bg-amber-200 font-medium text-[#07120e]'
+                        : 'border border-emerald-400/20 text-emerald-100/70 hover:border-amber-200/50'
                     }`}
                   >
                     Film 0{idx + 1}
@@ -945,13 +962,13 @@ export default function ZuviStore() {
                 <button
                   type="button"
                   onClick={() => setIsVideoModalOpen(true)}
-                  className="px-3 py-1.5 text-[11px] tracking-wide text-[#8a7340] hover:underline"
+                  className="px-3 py-1.5 text-[11px] tracking-wide text-amber-200 hover:underline"
                 >
                   Full screen
                 </button>
               </div>
             </div>
-            <div className="relative aspect-video overflow-hidden bg-[#2a3326]">
+            <div className="relative aspect-video overflow-hidden border border-emerald-400/15 bg-[#050d0a]">
               <video
                 key={activeVideo}
                 src={encodeURI(`/videos/${activeVideo}`)}
@@ -965,17 +982,17 @@ export default function ZuviStore() {
 
         {/* Closing CTA */}
         <section className="px-4 py-20 text-center sm:px-6 sm:py-24">
-          <p className="mb-3 text-[12px] tracking-[0.18em] uppercase text-[#8a7340]">
+          <p className="mb-3 text-[12px] uppercase tracking-[0.18em] text-amber-200/80">
             Your next piece
           </p>
-          <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">
+          <h2 className="font-serif text-4xl leading-tight tracking-tight text-white sm:text-5xl">
             A little shine.
             <br />
-            <span className="italic text-[#8a7340]">A lot of you.</span>
+            <span className="italic text-amber-200">A lot of you.</span>
           </h2>
           <a
             href="#collections"
-            className="mt-8 inline-flex h-11 items-center bg-[#2a3326] px-7 text-[12px] tracking-wide text-white transition hover:bg-[#3d4638]"
+            className="mt-8 inline-flex h-11 items-center bg-amber-200 px-7 text-[12px] font-semibold tracking-wide text-[#07120e] transition hover:bg-amber-100"
           >
             Shop the collection
           </a>
@@ -983,31 +1000,31 @@ export default function ZuviStore() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#2a3326] text-[#f4f3eb]">
+      <footer className="border-t border-emerald-400/15 bg-[#050d0a] text-[#e8f1ec]">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-8">
           <div>
-            <ZuviLogo className="h-8 w-auto" />
-            <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-white/50">
-              Jewellery for the days that make you, you.
+            <BlendedZuviLogo className="h-8 w-auto sm:h-9" />
+            <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-emerald-100/55">
+              Anti-tarnish jewellery for the days that make you, you.
             </p>
           </div>
           <div>
-            <p className="mb-3 text-[11px] tracking-wide uppercase text-[#c9b57a]">Explore</p>
-            <div className="flex flex-col gap-2 text-[13px] text-white/65">
-              <a href="#collections" className="hover:text-white">
+            <p className="mb-3 text-[11px] uppercase tracking-wide text-amber-200/80">Explore</p>
+            <div className="flex flex-col gap-2 text-[13px] text-emerald-100/70">
+              <a href="#collections" className="hover:text-amber-200">
                 Shop
               </a>
-              <a href="#story" className="hover:text-white">
+              <a href="#story" className="hover:text-amber-200">
                 Story
               </a>
-              <a href="#craft" className="hover:text-white">
+              <a href="#craft" className="hover:text-amber-200">
                 Details
               </a>
             </div>
           </div>
           <div>
-            <p className="mb-3 text-[11px] tracking-wide uppercase text-[#c9b57a]">Essentials</p>
-            <p className="text-[13px] leading-relaxed text-white/55">
+            <p className="mb-3 text-[11px] uppercase tracking-wide text-amber-200/80">Essentials</p>
+            <p className="text-[13px] leading-relaxed text-emerald-100/60">
               18K PVD · 316L steel
               <br />
               Free delivery on ₹{FREE_DELIVERY_THRESHOLD}+
@@ -1016,7 +1033,7 @@ export default function ZuviStore() {
             </p>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-4 text-center text-[11px] tracking-wide text-white/35">
+        <div className="border-t border-emerald-400/10 px-4 py-4 text-center text-[11px] tracking-wide text-emerald-100/40">
           © {copyrightYear} ZUVI · zuvis.in
         </div>
       </footer>
@@ -1030,7 +1047,7 @@ export default function ZuviStore() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex justify-end bg-black/60"
+            className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
             onClick={() => setIsWishlistOpen(false)}
           >
             <motion.div
@@ -1039,11 +1056,11 @@ export default function ZuviStore() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               onClick={(e) => e.stopPropagation()}
-              className="h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-[#2a3326] p-5 sm:p-6"
+              className="h-full w-full max-w-md overflow-y-auto border-l border-emerald-400/15 bg-[#0b1c15] p-5 sm:p-6"
             >
               <div className="mb-6 flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] tracking-wide uppercase text-[#c9b57a]/80">
+                  <p className="text-[11px] uppercase tracking-wide text-amber-200/75">
                     Saved ({wishlistedItems.length})
                   </p>
                   <h3 className="mt-0.5 font-serif text-2xl font-light text-white">Wishlist</h3>
@@ -1051,14 +1068,14 @@ export default function ZuviStore() {
                 <button
                   type="button"
                   onClick={() => setIsWishlistOpen(false)}
-                  className="text-sm text-white/50 hover:text-white"
+                  className="text-sm text-emerald-100/55 hover:text-white"
                 >
                   Close
                 </button>
               </div>
 
               {wishlistedItems.length === 0 ? (
-                <p className="text-sm text-white/50">
+                <p className="text-sm text-emerald-100/55">
                   Nothing saved yet. Tap the heart on any piece.
                 </p>
               ) : (
@@ -1066,16 +1083,16 @@ export default function ZuviStore() {
                   {wishlistedItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#232b20] p-3"
+                      className="flex items-center gap-3 rounded-lg border border-emerald-400/15 bg-[#07140f] p-3"
                     >
                       <img
                         src={imageUrl(item.cardImage)}
                         alt={item.name}
-                        className="h-14 w-14 shrink-0 rounded object-contain bg-[#2f382c] p-1"
+                        className="h-14 w-14 shrink-0 rounded bg-[#0d241b] object-contain p-1"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm text-white">{item.name}</p>
-                        <p className="mt-0.5 text-xs text-[#c9b57a]">₹{item.price}</p>
+                        <p className="mt-0.5 text-xs text-amber-200">₹{item.price}</p>
                       </div>
                       <div className="flex shrink-0 flex-col gap-1">
                         <button
@@ -1084,7 +1101,7 @@ export default function ZuviStore() {
                             setIsWishlistOpen(false);
                             handleAddItemToCart(item, 1, true);
                           }}
-                          className="rounded-full border border-[#c9b57a]/50 px-2.5 py-1 text-[10px] text-[#c9b57a]"
+                          className="rounded-full border border-amber-200/50 px-2.5 py-1 text-[10px] text-amber-200"
                         >
                           Bag
                         </button>
@@ -1098,14 +1115,14 @@ export default function ZuviStore() {
                               originalPrice: item.originalPrice,
                             });
                           }}
-                          className="rounded-full bg-[#c9b57a] px-2.5 py-1 text-[10px] font-medium text-[#2a3326]"
+                          className="rounded-full bg-amber-200 px-2.5 py-1 text-[10px] font-medium text-[#07120e]"
                         >
                           Buy
                         </button>
                         <button
                           type="button"
                           onClick={() => toggleWishlist(item.id)}
-                          className="text-[10px] text-white/40 hover:text-rose-300"
+                          className="text-[10px] text-emerald-100/45 hover:text-rose-300"
                         >
                           Remove
                         </button>
@@ -1126,7 +1143,7 @@ export default function ZuviStore() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
             onClick={() => setIsGalleryOpen(false)}
           >
             <motion.div
@@ -1135,11 +1152,11 @@ export default function ZuviStore() {
               exit={{ opacity: 0, y: 8 }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-white/10 bg-[#2a3326] p-5 sm:p-6"
+              className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-emerald-400/15 bg-[#0b1c15] p-5 sm:p-6"
             >
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] tracking-wide uppercase text-[#c9b57a]/80">
+                  <p className="text-[11px] uppercase tracking-wide text-amber-200/75">
                     {galleryMode === '360'
                       ? '360° view'
                       : activeGalleryItem.angles[galleryIndex]?.label || 'View'}
@@ -1152,14 +1169,14 @@ export default function ZuviStore() {
                   <button
                     type="button"
                     onClick={() => setGalleryMode((m) => (m === '360' ? 'angles' : '360'))}
-                    className="rounded-full border border-[#c9b57a]/40 px-3 py-1.5 text-[11px] tracking-wide text-[#c9b57a] hover:bg-[#c9b57a]/10"
+                    className="rounded-full border border-amber-200/40 px-3 py-1.5 text-[11px] tracking-wide text-amber-200 hover:bg-amber-200/10"
                   >
                     {galleryMode === '360' ? 'Angles' : '360°'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsGalleryOpen(false)}
-                    className="text-sm text-white/50 hover:text-white"
+                    className="text-sm text-emerald-100/55 hover:text-white"
                   >
                     Close
                   </button>
@@ -1186,7 +1203,7 @@ export default function ZuviStore() {
                 </div>
               ) : (
                 <>
-                  <div className="mb-4 flex h-56 items-center justify-center rounded-lg border border-white/10 bg-[#232b20] p-4 sm:h-72">
+                  <div className="mb-4 flex h-56 items-center justify-center rounded-lg border border-emerald-400/15 bg-[#07140f] p-4 sm:h-72">
                     <AnimatePresence mode="wait">
                       <motion.img
                         key={
@@ -1214,8 +1231,8 @@ export default function ZuviStore() {
                         onClick={() => setGalleryIndex(idx)}
                         className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] tracking-wide transition ${
                           galleryIndex === idx
-                            ? 'bg-[#c9b57a] font-medium text-[#2a3326]'
-                            : 'border border-white/10 text-white/55 hover:text-white'
+                            ? 'bg-amber-200 font-medium text-[#07120e]'
+                            : 'border border-emerald-400/20 text-emerald-100/60 hover:text-white'
                         }`}
                       >
                         {ang.label}
@@ -1229,7 +1246,7 @@ export default function ZuviStore() {
                 <button
                   type="button"
                   onClick={() => toggleWishlist(activeGalleryItem.id)}
-                  className="rounded-full border border-white/10 px-3 py-2 text-[11px] text-white/60 hover:text-[#c9b57a]"
+                  className="rounded-full border border-emerald-400/20 px-3 py-2 text-[11px] text-emerald-100/65 hover:text-amber-200"
                 >
                   {wishlistIds.includes(activeGalleryItem.id) ? 'Saved' : 'Save'}
                 </button>
@@ -1239,7 +1256,7 @@ export default function ZuviStore() {
                     setIsGalleryOpen(false);
                     handleAddItemToCart(activeGalleryItem, 1, true);
                   }}
-                  className="rounded-full border border-[#c9b57a]/60 px-3.5 py-2 text-[11px] font-medium text-[#c9b57a] hover:bg-[#c9b57a]/10"
+                  className="rounded-full border border-amber-200/60 px-3.5 py-2 text-[11px] font-medium text-amber-200 hover:bg-amber-200/10"
                 >
                   Add to bag
                 </button>
@@ -1253,7 +1270,7 @@ export default function ZuviStore() {
                       originalPrice: activeGalleryItem.originalPrice,
                     });
                   }}
-                  className="rounded-full bg-[#c9b57a] px-4 py-2 text-[11px] font-semibold text-[#2a3326] hover:bg-[#d8c58f]"
+                  className="rounded-full bg-amber-200 px-4 py-2 text-[11px] font-semibold text-[#07120e] hover:bg-amber-100"
                 >
                   Buy · ₹{activeGalleryItem.price}
                 </button>
@@ -1270,7 +1287,7 @@ export default function ZuviStore() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
             onClick={() => setIsVideoModalOpen(false)}
           >
             <motion.div
@@ -1278,14 +1295,14 @@ export default function ZuviStore() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.98 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-3xl rounded-xl border border-white/10 bg-[#2a3326] p-4 sm:p-5"
+              className="w-full max-w-3xl rounded-xl border border-emerald-400/15 bg-[#0b1c15] p-4 sm:p-5"
             >
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="font-serif text-lg font-light text-white">Campus reel</h3>
                 <button
                   type="button"
                   onClick={() => setIsVideoModalOpen(false)}
-                  className="text-sm text-white/50 hover:text-white"
+                  className="text-sm text-emerald-100/55 hover:text-white"
                 >
                   Close
                 </button>
@@ -1311,7 +1328,7 @@ export default function ZuviStore() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
             onClick={() => !isProcessingPayment && setIsCheckoutOpen(false)}
           >
             <motion.div
@@ -1320,32 +1337,32 @@ export default function ZuviStore() {
               exit={{ opacity: 0, y: 10 }}
               transition={{ type: 'spring', damping: 26, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="my-6 w-full max-w-md rounded-xl border border-white/10 bg-[#2a3326] p-5 sm:p-6"
+              className="my-6 w-full max-w-md rounded-xl border border-emerald-400/15 bg-[#0b1c15] p-5 sm:p-6"
             >
               <div className="mb-5 flex items-start justify-between">
                 <div>
-                  <p className="text-[11px] tracking-wide uppercase text-[#c9b57a]/80">
+                  <p className="text-[11px] uppercase tracking-wide text-amber-200/75">
                     Checkout · Razorpay
                   </p>
                   <h3 className="mt-0.5 font-serif text-2xl font-light text-white">
                     {selectedItem.name}
                   </h3>
-                  <div className="mt-1.5 space-y-0.5 text-xs text-white/55">
+                  <div className="mt-1.5 space-y-0.5 text-xs text-emerald-100/60">
                     <p>
                       Items: ₹{selectedItem.price}{' '}
-                      <span className="line-through text-white/25">
+                      <span className="line-through text-emerald-100/25">
                         ₹{selectedItem.originalPrice}
                       </span>
                     </p>
                     <p>
                       Delivery:{' '}
                       {selectedItem.deliveryFee === 0 ? (
-                        <span className="text-[#c9b57a]">FREE (₹{FREE_DELIVERY_THRESHOLD}+)</span>
+                        <span className="text-amber-200">FREE (₹{FREE_DELIVERY_THRESHOLD}+)</span>
                       ) : (
                         <span>₹{selectedItem.deliveryFee}</span>
                       )}
                     </p>
-                    <p className="pt-0.5 text-sm font-medium text-[#c9b57a]">
+                    <p className="pt-0.5 text-sm font-medium text-amber-200">
                       Total: ₹{checkoutTotal}
                     </p>
                   </div>
@@ -1354,7 +1371,7 @@ export default function ZuviStore() {
                   type="button"
                   disabled={isProcessingPayment}
                   onClick={() => setIsCheckoutOpen(false)}
-                  className="text-sm text-white/50 hover:text-white disabled:opacity-40"
+                  className="text-sm text-emerald-100/55 hover:text-white disabled:opacity-40"
                 >
                   ✕
                 </button>
@@ -1363,12 +1380,14 @@ export default function ZuviStore() {
               {step === 'form' && (
                 <form onSubmit={handleCheckoutSubmit} className="space-y-3.5">
                   {!user && (
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#232b20] p-3 text-xs">
-                      <span className="text-white/50">Sign in to save address &amp; track orders</span>
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-400/15 bg-[#07140f] p-3 text-xs">
+                      <span className="text-emerald-100/60">
+                        Sign in to save address &amp; track orders
+                      </span>
                       <button
                         type="button"
                         onClick={handleGoogleSignIn}
-                        className="shrink-0 rounded-full bg-[#c9b57a] px-3 py-1.5 text-[11px] font-medium text-[#2a3326]"
+                        className="shrink-0 rounded-full bg-amber-200 px-3 py-1.5 text-[11px] font-medium text-[#07120e]"
                       >
                         Google
                       </button>
@@ -1376,7 +1395,7 @@ export default function ZuviStore() {
                   )}
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] tracking-wide uppercase text-white/45">
+                    <label className="mb-1.5 block text-[11px] uppercase tracking-wide text-emerald-100/50">
                       Full name
                     </label>
                     <input
@@ -1385,12 +1404,12 @@ export default function ZuviStore() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="Your name"
-                      className="w-full rounded-lg border border-white/10 bg-[#232b20] px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 focus:border-[#c9b57a]/40 focus:outline-none"
+                      className="w-full rounded-lg border border-emerald-400/15 bg-[#07140f] px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:border-amber-200/50 focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] tracking-wide uppercase text-white/45">
+                    <label className="mb-1.5 block text-[11px] uppercase tracking-wide text-emerald-100/50">
                       Mobile (10 digits)
                     </label>
                     <input
@@ -1404,7 +1423,7 @@ export default function ZuviStore() {
                         })
                       }
                       placeholder="9876543210"
-                      className="w-full rounded-lg border border-white/10 bg-[#232b20] px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 focus:border-[#c9b57a]/40 focus:outline-none"
+                      className="w-full rounded-lg border border-emerald-400/15 bg-[#07140f] px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:border-amber-200/50 focus:outline-none"
                     />
                     {errors.phone && (
                       <p className="mt-1 text-[11px] text-rose-300/90">{errors.phone}</p>
@@ -1412,7 +1431,7 @@ export default function ZuviStore() {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[11px] tracking-wide uppercase text-white/45">
+                    <label className="mb-1.5 block text-[11px] uppercase tracking-wide text-emerald-100/50">
                       Delivery address
                     </label>
                     <input
@@ -1421,13 +1440,13 @@ export default function ZuviStore() {
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                       placeholder="Hostel / House, Street, Landmark"
-                      className="w-full rounded-lg border border-white/10 bg-[#232b20] px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 focus:border-[#c9b57a]/40 focus:outline-none"
+                      className="w-full rounded-lg border border-emerald-400/15 bg-[#07140f] px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:border-amber-200/50 focus:outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1.5 block text-[11px] tracking-wide uppercase text-white/45">
+                      <label className="mb-1.5 block text-[11px] uppercase tracking-wide text-emerald-100/50">
                         City
                       </label>
                       <input
@@ -1436,11 +1455,11 @@ export default function ZuviStore() {
                         value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                         placeholder="Ghaziabad"
-                        className="w-full rounded-lg border border-white/10 bg-[#232b20] px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 focus:border-[#c9b57a]/40 focus:outline-none"
+                        className="w-full rounded-lg border border-emerald-400/15 bg-[#07140f] px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:border-amber-200/50 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-[11px] tracking-wide uppercase text-white/45">
+                      <label className="mb-1.5 block text-[11px] uppercase tracking-wide text-emerald-100/50">
                         Pincode
                       </label>
                       <input
@@ -1454,7 +1473,7 @@ export default function ZuviStore() {
                           })
                         }
                         placeholder="201001"
-                        className="w-full rounded-lg border border-white/10 bg-[#232b20] px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 focus:border-[#c9b57a]/40 focus:outline-none"
+                        className="w-full rounded-lg border border-emerald-400/15 bg-[#07140f] px-3.5 py-2.5 text-sm text-white placeholder:text-emerald-100/25 focus:border-amber-200/50 focus:outline-none"
                       />
                       {errors.pincode && (
                         <p className="mt-1 text-[11px] text-rose-300/90">{errors.pincode}</p>
@@ -1462,7 +1481,7 @@ export default function ZuviStore() {
                     </div>
                   </div>
 
-                  <p className="pt-0.5 text-[11px] leading-relaxed text-white/40">
+                  <p className="pt-0.5 text-[11px] leading-relaxed text-emerald-100/45">
                     Free delivery on ₹{FREE_DELIVERY_THRESHOLD}+; ₹{DELIVERY_FEE_BELOW_THRESHOLD}{' '}
                     below. Paid securely via Razorpay.
                   </p>
@@ -1476,7 +1495,7 @@ export default function ZuviStore() {
                   <button
                     type="submit"
                     disabled={isProcessingPayment}
-                    className="mt-1 w-full rounded-full bg-[#c9b57a] py-3 text-sm font-semibold text-[#2a3326] transition hover:bg-[#d8c58f] disabled:opacity-50"
+                    className="mt-1 w-full rounded-full bg-amber-200 py-3 text-sm font-semibold text-[#07120e] transition hover:bg-amber-100 disabled:opacity-50"
                   >
                     {isProcessingPayment ? 'Opening Razorpay…' : `Pay ₹${checkoutTotal}`}
                   </button>
@@ -1485,13 +1504,13 @@ export default function ZuviStore() {
 
               {step === 'success' && (
                 <div className="space-y-3 py-2 text-center">
-                  <p className="text-[11px] tracking-wide uppercase text-[#c9b57a]/80">
+                  <p className="text-[11px] uppercase tracking-wide text-amber-200/75">
                     Payment verified
                   </p>
                   <h4 className="font-serif text-3xl font-light text-white">
                     Thank you, {formData.name}
                   </h4>
-                  <p className="break-all font-mono text-xs leading-relaxed text-white/50">
+                  <p className="break-all font-mono text-xs leading-relaxed text-emerald-100/55">
                     {selectedItem.name} · Items ₹{selectedItem.price} + Delivery ₹
                     {selectedItem.deliveryFee} = ₹{checkoutTotal}
                     <br />
@@ -1507,7 +1526,7 @@ export default function ZuviStore() {
                           setIsCheckoutOpen(false);
                           setIsOrdersOpen(true);
                         }}
-                        className="rounded-full border border-white/10 px-4 py-2 text-[11px] text-white/60 hover:text-white"
+                        className="rounded-full border border-emerald-400/20 px-4 py-2 text-[11px] text-emerald-100/70 hover:text-white"
                       >
                         My orders
                       </button>
@@ -1515,7 +1534,7 @@ export default function ZuviStore() {
                     <button
                       type="button"
                       onClick={() => setIsCheckoutOpen(false)}
-                      className="rounded-full bg-[#c9b57a] px-5 py-2 text-[11px] font-semibold text-[#2a3326]"
+                      className="rounded-full bg-amber-200 px-5 py-2 text-[11px] font-semibold text-[#07120e]"
                     >
                       Done
                     </button>
@@ -1534,7 +1553,7 @@ export default function ZuviStore() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex justify-end bg-black/60"
+            className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm"
             onClick={() => setIsOrdersOpen(false)}
           >
             <motion.div
@@ -1543,11 +1562,11 @@ export default function ZuviStore() {
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               onClick={(e) => e.stopPropagation()}
-              className="h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-[#2a3326] p-5 sm:p-6"
+              className="h-full w-full max-w-md overflow-y-auto border-l border-emerald-400/15 bg-[#0b1c15] p-5 sm:p-6"
             >
               <div className="mb-6 flex items-center justify-between">
                 <div>
-                  <p className="max-w-[200px] truncate text-[11px] tracking-wide uppercase text-[#c9b57a]/80">
+                  <p className="max-w-[200px] truncate text-[11px] uppercase tracking-wide text-amber-200/75">
                     {user?.email || 'Account'}
                   </p>
                   <h3 className="mt-0.5 font-serif text-2xl font-light text-white">Orders</h3>
@@ -1555,41 +1574,41 @@ export default function ZuviStore() {
                 <button
                   type="button"
                   onClick={() => setIsOrdersOpen(false)}
-                  className="text-sm text-white/50 hover:text-white"
+                  className="text-sm text-emerald-100/55 hover:text-white"
                 >
                   Close
                 </button>
               </div>
 
               {loadingOrders ? (
-                <p className="text-sm text-white/45">Loading…</p>
+                <p className="text-sm text-emerald-100/50">Loading…</p>
               ) : userOrders.length === 0 ? (
-                <p className="text-sm text-white/50">No orders yet.</p>
+                <p className="text-sm text-emerald-100/55">No orders yet.</p>
               ) : (
                 <div className="space-y-3">
                   {userOrders.map((ord) => (
                     <div
                       key={ord.id}
-                      className="space-y-1.5 rounded-lg border border-white/10 bg-[#232b20] p-4 text-xs"
+                      className="space-y-1.5 rounded-lg border border-emerald-400/15 bg-[#07140f] p-4 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-sm font-medium text-white">{ord.productName}</span>
-                        <span className="shrink-0 text-[#c9b57a]">₹{ord.price}</span>
+                        <span className="shrink-0 text-amber-200">₹{ord.price}</span>
                       </div>
                       {typeof ord.deliveryFee === 'number' && (
-                        <p className="text-[11px] text-white/40">
+                        <p className="text-[11px] text-emerald-100/45">
                           Delivery: {ord.deliveryFee === 0 ? 'FREE' : `₹${ord.deliveryFee}`}
                         </p>
                       )}
-                      <p className="text-white/50">
-                        Status: <span className="text-[#c9b57a]/80">{ord.status}</span>
+                      <p className="text-emerald-100/55">
+                        Status: <span className="text-amber-200/85">{ord.status}</span>
                       </p>
                       {ord.razorpayOrderId && (
-                        <p className="break-all font-mono text-[10px] text-white/35">
+                        <p className="break-all font-mono text-[10px] text-emerald-100/40">
                           {ord.razorpayOrderId}
                         </p>
                       )}
-                      <p className="text-white/35">
+                      <p className="text-emerald-100/40">
                         {ord.city} · {ord.pincode}
                       </p>
                     </div>
@@ -1601,7 +1620,7 @@ export default function ZuviStore() {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="mt-6 w-full rounded-full border border-white/15 py-2 text-[12px] text-white/50 hover:text-white"
+                  className="mt-6 w-full rounded-full border border-emerald-400/20 py-2 text-[12px] text-emerald-100/60 hover:text-white"
                 >
                   Sign out
                 </button>
