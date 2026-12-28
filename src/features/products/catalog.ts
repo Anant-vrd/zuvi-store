@@ -460,6 +460,62 @@ export const catalogItems: StoreProduct[] = [
       { file: 'WhatsApp Image 2026-12-27 at 1.06.05 PM (1).jpeg', label: 'Model' },
     ],
   },
+{
+    id: 'pendant-butterfly-lariat',
+    name: 'Flutter Lariat Pendant',
+    category: 'PENDANTS',
+    price: 449,
+    originalPrice: 699,
+    badge: 'New',
+    tagline: 'Y-drop chain with pavé butterfly & solitaire accents · 18K PVD finish',
+    cardImage: '31467.jpg',
+    angles: [
+      { label: 'Studio', file: '31467.jpg' },
+      { label: 'On Model', file: '31466.jpg' },
+    ],
+  },
+  {
+    id: 'pendant-botanical-bloom',
+    name: 'Emerald Stem Pendant',
+    category: 'PENDANTS',
+    price: 429,
+    originalPrice: 649,
+    badge: 'Bestseller',
+    tagline: 'Teardrop stone & enamel leaf stations on a beaded gold chain',
+    cardImage: '31465.jpg',
+    angles: [
+      { label: 'Studio', file: '31465.jpg' },
+      { label: 'On Model', file: '31464.jpg' },
+    ],
+  },
+  {
+    id: 'pendant-layered-tulip',
+    name: 'Layered Tulip Pendant',
+    category: 'PENDANTS',
+    price: 499,
+    originalPrice: 749,
+    badge: 'Signature',
+    tagline: 'Dual snake-chain silhouette with a pavé tulip & emerald leaf charm',
+    cardImage: '31463.jpg',
+    angles: [
+      { label: 'Studio', file: '31463.jpg' },
+      { label: 'On Model', file: '31462.jpg' },
+    ],
+  },
+   {
+    id: 'pendant-tri-petal-bar',
+    name: 'Tri-Petal Bar Pendant',
+    category: 'PENDANTS',
+    price: 399,
+    originalPrice: 599,
+    badge: 'Limited',
+    tagline: 'Rose, emerald & clear marquise cluster on a fine collarbone chain',
+    cardImage: '31460.jpg',
+    angles: [
+      { label: 'Studio', file: '31460.jpg' },
+      { label: 'On Model', file: '31461.jpg' },
+    ],
+  },
 
 ];
 
